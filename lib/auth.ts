@@ -64,11 +64,26 @@ export const authOptions: NextAuthOptions = {
             const data = JSON.parse(credentials.userData);
             const user = data.admin || data.user;
 
+            console.log("██████████████████████████████████████████████");
+            console.log("███ [AUTH_DEBUG] DIRECT LOGIN DETECTED     ███");
+            console.log("██████████████████████████████████████████████");
+            console.log(
+              "[AUTH_DEBUG] FULL DATA INJECTED:",
+              JSON.stringify(data, null, 2),
+            );
+            console.log(
+              "[AUTH_DEBUG] USER OBJECT:",
+              JSON.stringify(user, null, 2),
+            );
+            console.log("██████████████████████████████████████████████");
+
             return {
               id: String(user?.id),
               name: user?.name,
               email: user?.email,
               role: user?.rol || user?.role,
+              // CAPTURAMOS EL ID DEL GRUPO AQUÍ
+              id_group: String(data.grouppharmacy?.id || user?.id_group || ""),
               accessToken: data.token,
               refreshToken: data.refresh_token,
               accessTokenExpires: Date.now() + (data.expires_in || 3600) * 1000,
@@ -77,7 +92,7 @@ export const authOptions: NextAuthOptions = {
 
           // --- CASO 3: LOGIN NORMAL ---
           console.log("[Auth] Intento de login normal...");
-          const response = await fetch(`${API_URL}/loginAdmins`, {
+          const response = await fetch(`${API_URL}/loginPharmacyGroup`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -86,16 +101,31 @@ export const authOptions: NextAuthOptions = {
             }),
           });
 
-          if (!response.ok) return null;
-
           const data = await response.json();
-          const user = data.admin;
+
+          console.log("██████████████████████████████████████████████");
+          console.log("███ [AUTH_DEBUG] NORMAL LOGIN RESPONSE     ███");
+          console.log("██████████████████████████████████████████████");
+          console.log("[AUTH_DEBUG] STATUS:", response.status);
+          console.log("[AUTH_DEBUG] BODY:", JSON.stringify(data, null, 2));
+          console.log("██████████████████████████████████████████████");
+
+          if (!response.ok) {
+            console.error("[Auth] Login failed with status:", response.status);
+            return null;
+          }
+
+          const user = data.admin || data.user;
+
+          console.log("[Auth] User Data:", JSON.stringify(user, null, 2));
 
           return {
             id: String(user.id),
             name: user.name,
             email: user.email,
             role: user.rol,
+            // CAPTURAMOS EL ID DEL GRUPO AQUÍ
+            id_group: String(data.grouppharmacy?.id || user.id_group || ""),
             accessToken: data.token,
             refreshToken: data.refresh_token,
             accessTokenExpires: Date.now() + (data.expires_in || 3600) * 1000,
@@ -120,6 +150,8 @@ export const authOptions: NextAuthOptions = {
             name: user.name,
             email: user.email,
             role: (user as any).role,
+            id_group: (user as any).id_group,
+            id_user: (user as any).id_user,
           },
         };
       }

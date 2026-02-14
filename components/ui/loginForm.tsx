@@ -26,11 +26,9 @@ export default function LoginForm() {
     setError("");
 
     try {
-      // const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-      const apiUrl = "https://medizins.com"
-      
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
-      const apiResponse = await fetch("https://medizins.com/loginPharmacyGroup", {
+      const apiResponse = await fetch(`${apiUrl}/loginPharmacyGroup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -46,6 +44,8 @@ export default function LoginForm() {
       }
 
       const userData = await apiResponse.json();
+
+      console.log("Datos del Usuario: ", userData);
 
       const result = await signIn("credentials", {
         isDirectLogin: "true",

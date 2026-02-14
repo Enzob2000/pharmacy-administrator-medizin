@@ -6,6 +6,8 @@ interface UserProfile {
   name: string;
   email: string;
   role: string;
+  id_group?: string;
+  id_user?: string;
   image?: string;
 }
 

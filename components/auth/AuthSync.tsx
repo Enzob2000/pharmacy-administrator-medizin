@@ -28,6 +28,8 @@ export default function AuthSync() {
           name: session.user.name || "",
           email: session.user.email || "",
           role: (session.user as any).role || "",
+          id_group: (session.user as any).id_group || "",
+          id_user: (session.user as any).id_user || "",
           image: session.user.image || "",
         });
       }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+// import { usePathname } from "next/navigation"; // Comentado por si se requiere luego
 import {
   HiOutlineBell,
   HiOutlineCog,
@@ -25,6 +25,7 @@ export default function UserNavbar({
 }: UserNavbarProps) {
   const { profile, clearAuth } = useAuthStore();
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+  const [isPermisosOpen, setIsPermisosOpen] = useState<boolean>(false); // Estado para el selector azul
 
   const user = {
     name: profile?.name,
@@ -57,10 +58,76 @@ export default function UserNavbar({
           <HiMenuAlt2 size={22} />
         </button>
 
-        <div className="flex flex-col min-w-0">
-          <h1 className="text-lg lg:text-2xl font-black text-slate-800 truncate tracking-tight">
+        <div className="flex items-center gap-4">
+          {/* <h1 className="text-lg lg:text-2xl font-black text-slate-800 truncate tracking-tight">
             {sectionName}
-          </h1>
+          </h1> */}
+
+          {/* SELECTOR AZUL: MIS PERMISOS */}
+          <div className="relative ml-2 hidden sm:block">
+            <button
+              onClick={() => setIsPermisosOpen(!isPermisosOpen)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#4f86f7] hover:bg-[#3b71e3] text-white rounded-[12px] shadow-sm transition-all font-bold text-sm"
+            >
+              Mis permisos
+              <HiChevronDown
+                className={`transition-transform duration-300 ${isPermisosOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {isPermisosOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsPermisosOpen(false)}
+                ></div>
+                <div className="absolute left-0 mt-2 w-64 bg-white border border-slate-100 rounded-2xl shadow-2xl p-5 z-50 animate-in fade-in zoom-in-95 duration-200">
+                  <h3 className="text-slate-500 font-black text-base mb-4 tracking-tight">
+                    Todos mis permisos
+                  </h3>
+
+                  <div className="space-y-4">
+                    <div>
+                      <span className="bg-[#4f86f7] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                        RIF:
+                      </span>
+                      <p className="text-sm font-bold text-slate-700 mt-1">
+                        J-12345678-9
+                      </p>
+                    </div>
+                    <div>
+                      <span className="bg-[#4f86f7] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                        Acta constitutiva:
+                      </span>
+                      <p className="text-sm font-bold text-slate-700 mt-1">
+                        Nº 123456
+                      </p>
+                    </div>
+                    <div>
+                      <span className="bg-[#4f86f7] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                        Bomberos:
+                      </span>
+                      <p className="text-sm font-bold text-slate-700 mt-1">
+                        Nº 123456
+                      </p>
+                    </div>
+                    <div>
+                      <span className="bg-[#4f86f7] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                        Sanitarios:
+                      </span>
+                      <p className="text-sm font-bold text-slate-700 mt-1">
+                        Nº 123456
+                      </p>
+                    </div>
+                  </div>
+
+                  <button className="w-full mt-6 py-2.5 bg-[#4f86f7] text-white rounded-xl font-black text-sm hover:bg-[#3b71e3] transition-colors">
+                    Agregar datos
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -106,15 +173,14 @@ export default function UserNavbar({
             />
           </button>
 
-          {/* Dropdown */}
+          {/* Perfil Dropdown (Se mantiene igual) */}
           {isProfileOpen && (
             <>
               <div
                 className="fixed inset-0 z-40"
                 onClick={() => setIsProfileOpen(false)}
               ></div>
-
-              <div className="absolute right-0 mt-3 w-72 bg-white border border-slate-100 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] py-2 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right overflow-hidden">
+              <div className="absolute right-0 mt-3 w-72 bg-white border border-slate-100 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] py-2 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
                 <div className="px-5 py-6 flex flex-col items-center text-center bg-gradient-to-b from-slate-50/50 to-white border-b border-slate-50">
                   <UserAvatar
                     src={user.avatar}
@@ -130,31 +196,15 @@ export default function UserNavbar({
                     {user.role}
                   </span>
                 </div>
-
                 <div className="p-2 space-y-1">
-                  <button className="flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-600 rounded-xl w-full text-left transition-all group group-hover:translate-x-1">
-                    <div className="p-2 bg-slate-50 rounded-lg group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
-                      <HiUser size={18} />
-                    </div>
-                    <span className="font-bold">Mi Perfil</span>
+                  <button className="flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-600 rounded-xl w-full text-left transition-all font-bold">
+                    <HiUser size={18} /> Mi Perfil
                   </button>
-
-                  <button className="flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-600 rounded-xl w-full text-left transition-all group group-hover:translate-x-1 border-t border-slate-50 mt-1 pt-3">
-                    <div className="p-2 bg-slate-50 rounded-lg group-hover:bg-indigo-50 transition-colors text-slate-400">
-                      <HiOutlineCog size={18} />
-                    </div>
-                    <span className="font-bold">Configuración</span>
-                  </button>
-
-                  {/* Boton Cerrar Sesion */}
                   <button
                     onClick={handleLogout}
-                    className="flex items-center gap-3 px-4 py-3 text-sm text-rose-600 hover:bg-rose-50 rounded-xl w-full text-left transition-all group active:scale-95"
+                    className="flex items-center gap-3 px-4 py-3 text-sm text-rose-600 hover:bg-rose-50 rounded-xl w-full text-left transition-all font-black"
                   >
-                    <div className="p-2 bg-rose-100/50 rounded-lg group-hover:bg-white transition-colors">
-                      <HiLogout size={18} />
-                    </div>
-                    <span className="font-black">Cerrar Sesión</span>
+                    <HiLogout size={18} /> Cerrar Sesión
                   </button>
                 </div>
               </div>

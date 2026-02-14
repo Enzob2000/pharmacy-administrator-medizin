@@ -5,24 +5,23 @@ import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import {
   columns,
-  Grupos,
+  Agente,
   FILTER_CONFIG,
-} from "@/features/grupos/types/grupos.constants";
+} from "@/features/agentes/types/agentes.constans";
 import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
-import { CrearGrupoModal } from "@/features/grupos/components/CrearGrupoModal";
+import { CrearAgenteModal } from "@/features/agentes/components/CrearAgenteModal";
 import { useApiQuery } from "@/hooks/useApi";
 import { RiRestartLine } from "react-icons/ri";
-import { PharmacySubList } from "@/features/grupos/components/PharmacySubList";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import { DeleteConfirmDialog } from "@/components/shared/modals/DeleteConfirmDialog";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 
-export default function GruposPage() {
+export default function AgentesPage() {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({});
-  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
-  const [selectedGroup, setSelectedGroup] = useState<any>(null);
+  const [isAddingAgent, setIsAddingAgent] = useState(false);
+  const [selectedAgent, setSelectedAgent] = useState<any>(null);
   const [notification, setNotification] = useState<{
     show: boolean;
     type: "success" | "error";
@@ -36,22 +35,22 @@ export default function GruposPage() {
     name: string;
   }>({ show: false, id: null, name: "" });
 
-  const { data, isLoading, error, refetch } = useApiQuery<Grupos[]>(
-    ["grupos"],
-    "/admin/PharmacyGroup/groupsPharmacy",
+  const { data, isLoading, error, refetch } = useApiQuery<any[]>(
+    ["agentes"],
+    "/admin/Pharmacy/searchpharmacy", // Asumiendo este endpoint por ahora
   );
 
-  const { mutate: deleteGroup, isPending: isDeleting } = useMutation({
+  const { mutate: deleteAgent, isPending: isDeleting } = useMutation({
     mutationFn: async (id: string) => {
-      await api.delete(`/admin/PharmacyGroup/deletePharmacyGroup/${id}`);
+      await api.delete(`/admin/Pharmacy/deletepharmacy/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["grupos"] });
+      queryClient.invalidateQueries({ queryKey: ["agentes"] });
       setNotification({
         show: true,
         type: "success",
-        title: "Grupo Eliminado",
-        message: "El grupo ha sido eliminado correctamente.",
+        title: "Agente Eliminado",
+        message: "El agente ha sido eliminado correctamente.",
       });
       setDeleteDialog({ show: false, id: null, name: "" });
     },
@@ -60,13 +59,14 @@ export default function GruposPage() {
         show: true,
         type: "error",
         title: "Error",
-        message: err.response?.data?.message || "No se pudo eliminar el grupo.",
+        message:
+          err.response?.data?.message || "No se pudo eliminar el agente.",
       });
     },
   });
 
-  const handleDelete = (item: Grupos) => {
-    setDeleteDialog({ show: true, id: item.id, name: item.name_group });
+  const handleDelete = (item: any) => {
+    setDeleteDialog({ show: true, id: item.id_pharmacy, name: item.name });
   };
 
   const handleFilterChange = useCallback((newFilters: any) => {
@@ -84,9 +84,9 @@ export default function GruposPage() {
           loading={isLoading}
           error={error}
           columns={columns}
-          onEdit={(item) => console.log("Editando", item.name_group)}
+          onView={(item) => setSelectedAgent(item)}
+          onEdit={(item: any) => console.log("Editando", item.name)}
           onDelete={handleDelete}
-          expandableRowRender={(item) => <PharmacySubList groupId={item.id} />}
           filterComponent={
             <FilterGeneral
               config={FILTER_CONFIG}
@@ -94,8 +94,8 @@ export default function GruposPage() {
             />
           }
           externalFilters={filters}
-          emptyTitle="No se encontraron grupos"
-          emptyDescription="Intenta ajustar los filtros o crea un nuevo grupo"
+          emptyTitle="No se encontraron agentes"
+          emptyDescription="Intenta ajustar los filtros o añade un nuevo agente"
           actions={[
             {
               label: "Refrescar",
@@ -104,23 +104,23 @@ export default function GruposPage() {
               className: "bg-emerald-500 text-white hover:bg-emerald-600",
             },
             {
-              label: "Crear grupo",
-              onClick: () => setIsCreatingGroup(true),
+              label: "Añadir Agente",
+              onClick: () => setIsAddingAgent(true),
             },
           ]}
         />
 
-        <CrearGrupoModal
-          isOpen={isCreatingGroup}
-          onClose={() => setIsCreatingGroup(false)}
+        <CrearAgenteModal
+          isOpen={isAddingAgent}
+          onClose={() => setIsAddingAgent(false)}
         />
 
         <DeleteConfirmDialog
           isOpen={deleteDialog.show}
-          title="Eliminar Grupo"
+          title="Eliminar Agente"
           itemName={deleteDialog.name}
           onClose={() => setDeleteDialog({ show: false, id: null, name: "" })}
-          onConfirm={() => deleteDialog.id && deleteGroup(deleteDialog.id)}
+          onConfirm={() => deleteDialog.id && deleteAgent(deleteDialog.id)}
           isLoading={isDeleting}
         />
 

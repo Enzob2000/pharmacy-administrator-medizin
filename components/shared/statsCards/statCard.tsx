@@ -3,51 +3,64 @@ import React from "react";
 interface StatCardProps {
   title: string;
   value: string | number;
-  currency?: string;
-  percentage?: number;
-  periodText?: string;
   icon?: React.ReactNode;
   variant?: "blue" | "purple" | "green" | "orange";
+  trend?: {
+    value: string;
+    label: string;
+    type: "up" | "down";
+  };
 }
 
 export const StatCard = ({
   title,
   value,
-  currency = "USD",
-  percentage = 0,
-  periodText = "Hoy",
   icon,
   variant = "blue",
+  trend,
 }: StatCardProps) => {
-  const bgColor = {
-    blue: "bg-[#5D7CFA]",
-    purple: "bg-[#B766F4]",
-    green: "bg-[#22C55E]",
-    orange: "bg-[#F97316]",
-  }[variant];
+  const variants = {
+    blue: "from-[#4f86f7] to-[#3b71e3] shadow-blue-100",
+    purple: "from-[#a78bfa] to-[#8b5cf6] shadow-purple-100",
+    green: "from-[#34d399] to-[#10b981] shadow-green-100",
+    orange: "from-[#fbbf24] to-[#f59e0b] shadow-orange-100",
+  };
 
   return (
     <div
-      className={`${bgColor} rounded-2xl p-6 text-white relative overflow-hidden shadow-lg flex-1 min-w-[300px]`}
+      className={`relative overflow-hidden bg-gradient-to-br ${variants[variant]} p-6 rounded-[2.5rem] text-white shadow-2xl transition-all hover:scale-[1.02] duration-300 group`}
     >
       <div className="relative z-10 flex flex-col gap-4">
-        <h3 className="text-lg font-medium opacity-90">{title}</h3>
-
-        <div className="flex flex-col">
-          <span className="text-4xl font-bold break-words">
-            {value} <span className="text-2xl font-semibold">{currency}</span>
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-bold opacity-90 tracking-tight">
+            {title}
           </span>
+          <div className="p-2 bg-white/20 rounded-xl backdrop-blur-sm group-hover:scale-110 transition-transform">
+            {icon}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 mt-2">
-          <div className="bg-[#26C991] px-3 py-1 rounded-lg flex items-center gap-1 text-sm font-bold">
-            <span className="text-xs">↗</span> {percentage}%
-          </div>
-          <span className="text-sm opacity-80">{periodText}</span>
+        <div className="flex flex-col gap-2">
+          <h3 className="text-3xl font-black tracking-tight">{value}</h3>
+          {trend && (
+            <div className="flex items-center gap-2">
+              <span
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black backdrop-blur-md ${
+                  trend.type === "up" ? "bg-white/30" : "bg-red-500/30"
+                }`}
+              >
+                {trend.type === "up" ? "↗" : "↘"} {trend.value}
+              </span>
+              <span className="text-[10px] font-bold opacity-80 uppercase tracking-wider">
+                {trend.label}
+              </span>
+            </div>
+          )}
         </div>
       </div>
-      {/* Icono de fondo */}
-      <div className="absolute right-10 bottom-10 opacity-20 scale-[2.5] pointer-events-none">
+
+      {/* Background patterns */}
+      <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-125 transition-transform duration-700">
         {icon}
       </div>
     </div>

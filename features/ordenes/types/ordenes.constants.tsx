@@ -93,12 +93,6 @@ export const COLUMNS = [
     ),
   },
   {
-    header: "Cliente",
-    key: "clientName",
-    render: (item: Ordenes) =>
-      `${item.clientName} ${item.clientLastName}`.trim(),
-  },
-  {
     header: "Total",
     key: "totalreal",
     render: (item: Ordenes) => (

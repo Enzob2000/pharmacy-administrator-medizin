@@ -1,12 +1,26 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "../lib/axios";
 
-export function useApiQuery<T>(key: any[], endpoint: string, options = {}) {
+export function useApiQuery<T>(
+  key: any[],
+  endpoint: string,
+  options: {
+    method?: "GET" | "POST";
+    body?: any;
+    params?: any;
+    [key: string]: any;
+  } = {},
+) {
+  const { method = "GET", body, params, ...queryOptions } = options;
+
   return useQuery<T>({
-    queryKey: key,
+    queryKey: [...key, method, body, params],
     queryFn: async () => {
       try {
-        const response = await api.get(endpoint);
+        const response =
+          method === "POST"
+            ? await api.post(endpoint, body)
+            : await api.get(endpoint, { params });
 
         const finalData =
           response.data?.result || response.data?.data || response.data;
@@ -16,7 +30,7 @@ export function useApiQuery<T>(key: any[], endpoint: string, options = {}) {
         throw error;
       }
     },
-    ...options,
+    ...queryOptions,
   });
 }
 

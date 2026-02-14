@@ -118,16 +118,32 @@ export default function Sidebar({
                 }`}
               >
                 <div className="bg-gray-50/50 pb-2">
-                  {item.children?.map((child) => {
+                  {item.children?.map((child, index) => {
                     const isChildActive = pathname === child.href;
+
+                    if (child.isHeader) {
+                      return (
+                        <div
+                          key={`header-${index}`}
+                          className="px-10 py-4 text-sm font-bold text-gray-500 uppercase tracking-wider"
+                        >
+                          {child.name}
+                        </div>
+                      );
+                    }
+
                     return (
-                      <Link key={child.name} href={child.href} passHref>
+                      <Link
+                        key={`${child.name}-${index}`}
+                        href={child.href}
+                        passHref
+                      >
                         <button
                           onClick={() => {
                             setActiveSection();
                             if (window.innerWidth < 1024) closeSidebar();
                           }}
-                          className={`relative flex items-center pl-10 py-4 w-full text-left transition-all duration-200 bg-gray-200 cursor-pointer gap-5 font-semibold text-base md:text-md hover:bg-gray-300 ${
+                          className={`relative flex items-center pl-10 py-4 w-full text-left transition-all duration-200 cursor-pointer gap-5 font-semibold text-base md:text-md hover:bg-gray-100 ${
                             isChildActive
                               ? "text-primary"
                               : "text-gray-700 hover:text-gray-600"

@@ -85,6 +85,13 @@ api.interceptors.request.use(
 
     const token = (session as any)?.accessToken || "";
 
+    // --- GLOBAL REQUEST LOGGER ---
+    const fullUrl = `${config.baseURL || ""}${config.url}`;
+    console.log(`[Axios Request] ${config.method?.toUpperCase()} ${fullUrl}`);
+    if (config.data) {
+      console.log(`[Axios Body]`, JSON.stringify(config.data, null, 2));
+    }
+
     if (token) {
       config.headers.Authorization = `Bearer ${cleanToken(token)}`;
     } else if (process.env.NEXT_PUBLIC_JWT) {
