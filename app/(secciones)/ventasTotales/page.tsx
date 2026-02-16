@@ -11,6 +11,7 @@ import { useApiQuery } from "@/hooks/useApi";
 import { VentasStatsSummary } from "@/features/ventasTotales/components/VentasStatsSummary";
 import { VentasDetalleExpandido } from "@/features/ventasTotales/components/VentasDetalleExpandido";
 import { RiFilter3Line } from "react-icons/ri";
+import { Ordenes } from "@/features/ordenes/types/ordenes.constants";
 
 export default function VentasTotalesPage() {
   const handleEdit = (item: any) => console.log("Editando:", item.id);

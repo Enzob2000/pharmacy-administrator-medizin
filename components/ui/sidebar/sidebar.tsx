@@ -2,12 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  HiX,
-  HiOutlineLogout,
-  HiChevronRight,
-  HiOutlineCog,
-} from "react-icons/hi";
+import { HiX, HiOutlineLogout, HiChevronRight } from "react-icons/hi";
 import { MENU_ITEMS } from "./menuConstants";
 import { useAuthStore } from "@/store/useAuthStore";
 import { signOut } from "next-auth/react";
@@ -30,12 +25,6 @@ export default function Sidebar({
     clearAuth();
     await signOut({ redirect: false });
     window.location.href = "/";
-  };
-
-  const handleConfig = () => {
-    router.push("/configuracion");
-    setActiveSection();
-    if (window.innerWidth < 1024) closeSidebar();
   };
 
   const [expandedItem, setExpandedItem] = useState<string | null>(() => {
@@ -114,18 +103,20 @@ export default function Sidebar({
               {/* Submenu con transicion suave */}
               <div
                 className={`overflow-hidden transition-all duration-500 ease-out ${
-                  isExpanded ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+                  isExpanded
+                    ? "max-h-[1000px] opacity-100"
+                    : "max-h-0 opacity-0"
                 }`}
               >
                 <div className="bg-gray-50/50 pb-2">
-                  {item.children?.map((child, index) => {
+                  {item.children?.map((child) => {
                     const isChildActive = pathname === child.href;
 
                     if (child.isHeader) {
                       return (
                         <div
-                          key={`header-${index}`}
-                          className="px-10 py-4 text-sm font-bold text-gray-500 uppercase tracking-wider"
+                          key={child.name}
+                          className="px-10 py-3 mt-4 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100/50"
                         >
                           {child.name}
                         </div>
@@ -133,23 +124,23 @@ export default function Sidebar({
                     }
 
                     return (
-                      <Link
-                        key={`${child.name}-${index}`}
-                        href={child.href}
-                        passHref
-                      >
+                      <Link key={child.name} href={child.href} passHref>
                         <button
                           onClick={() => {
                             setActiveSection();
                             if (window.innerWidth < 1024) closeSidebar();
                           }}
-                          className={`relative flex items-center pl-10 py-4 w-full text-left transition-all duration-200 cursor-pointer gap-5 font-semibold text-base md:text-md hover:bg-gray-100 ${
+                          className={`relative flex items-center pl-10 py-4 w-full text-left transition-all duration-200 cursor-pointer gap-5 font-semibold text-base md:text-md ${
                             isChildActive
-                              ? "text-primary"
-                              : "text-gray-700 hover:text-gray-600"
+                              ? "text-primary bg-primary/5"
+                              : "text-gray-700 hover:bg-gray-100/50 hover:text-gray-900"
                           }`}
                         >
-                          <span className="scale-100">{child.icon}</span>
+                          <span
+                            className={`${isChildActive ? "text-primary" : "text-gray-400"}`}
+                          >
+                            {child.icon}
+                          </span>
                           <span>{child.name}</span>
                         </button>
                       </Link>
@@ -162,23 +153,22 @@ export default function Sidebar({
         })}
       </nav>
 
-      <div className="p-6 border-t border-gray-50 flex flex-col gap-2">
+      <div className="p-10 border-t border-gray-50">
         <button
-          onClick={handleConfig}
-          className="flex items-center text-gray-700 hover:text-primary transition-all w-full font-semibold gap-4 px-4 py-3 rounded-xl hover:bg-gray-50 cursor-pointer group"
+          onClick={() => router.push("/configuracion")}
+          className="flex items-center text-gray-700 hover:text-primary transition-colors w-full font-medium gap-5 cursor-pointer mb-4"
         >
-          <div className="p-2 rounded-lg bg-gray-50 group-hover:bg-blue-50 transition-colors">
-            <HiOutlineCog size={22} className="group-hover:text-primary" />
+          <div className="p-2 rounded-lg bg-gray-50 group-hover:bg-primary/10 transition-colors">
+            <HiOutlineLogout size={20} className="rotate-180" />
           </div>
-          <span className="flex-1">Configuración</span>
+          <span>Configuración</span>
         </button>
-
         <button
           onClick={handleLogout}
-          className="flex items-center text-rose-600 hover:text-rose-700 transition-all w-full font-semibold gap-4 px-4 py-3 rounded-xl hover:bg-rose-50 cursor-pointer group"
+          className="flex items-center text-gray-500 hover:text-red-600 transition-colors w-full font-medium gap-5 cursor-pointer"
         >
-          <div className="p-2 rounded-lg bg-rose-50 group-hover:bg-rose-100 transition-colors">
-            <HiOutlineLogout size={22} />
+          <div className="p-2 rounded-lg bg-gray-50 group-hover:bg-red-50 transition-colors">
+            <HiOutlineLogout size={20} />
           </div>
           <span>Cerrar sesión</span>
         </button>

@@ -84,16 +84,6 @@ export const MENU_ITEMS: MenuItem[] = [
         icon: <HiOutlineClipboardList size={subIconSize} />,
         href: "/seniat/historial",
       },
-      {
-        name: "Mis datos",
-        icon: <HiOutlineHome size={subIconSize} />,
-        href: "/seniat/datos-v2",
-      },
-      {
-        name: "Historial de ordenes",
-        icon: <HiOutlineUserGroup size={subIconSize} />,
-        href: "/seniat/historial-v2",
-      },
 
       // 2. TÍTULO SECCIONADOR: "Reportes"
       {
@@ -102,7 +92,7 @@ export const MENU_ITEMS: MenuItem[] = [
         isHeader: true,
       },
 
-      // 3. Opciones de reportes (Sin duplicados)
+      // 3. Opciones de reportes
       {
         name: "Nota de Crédito",
         icon: <HiOutlineDocumentReport size={subIconSize} />,

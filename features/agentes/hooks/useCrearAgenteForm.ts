@@ -8,8 +8,8 @@ export interface CrearAgenteFormData {
   id_pharmacy: string;
   permissions: string[];
   username: string;
-  password: "";
-  confirmPassword: "";
+  password: string;
+  confirmPassword: string;
 }
 
 export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
