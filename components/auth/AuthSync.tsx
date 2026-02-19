@@ -31,6 +31,7 @@ export default function AuthSync() {
           id_group: (session.user as any).id_group || "",
           id_user: (session.user as any).id_user || "",
           image: session.user.image || "",
+          name_group: (session.user as any).name_group || "",
         });
       }
     } else if (status === "unauthenticated") {

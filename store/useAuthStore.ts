@@ -9,6 +9,7 @@ interface UserProfile {
   id_group?: string;
   id_user?: string;
   image?: string;
+  name_group?: string;
 }
 
 interface AuthState {

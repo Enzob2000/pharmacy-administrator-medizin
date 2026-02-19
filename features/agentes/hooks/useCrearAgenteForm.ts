@@ -1,7 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useApiQuery } from "@/hooks/useApi";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
+import { useAuthStore } from "@/store/useAuthStore";
+import { ulid } from "ulid";
 
 export interface CrearAgenteFormData {
   nombreAgente: string;
@@ -10,6 +12,12 @@ export interface CrearAgenteFormData {
   username: string;
   password: string;
   confirmPassword: string;
+  email: string;
+  sanitary_registration_number: string;
+  mpp_registration: string;
+  birth_date: string;
+  phone_number: string;
+  role: string;
 }
 
 export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
@@ -22,6 +30,12 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
     username: "",
     password: "",
     confirmPassword: "",
+    email: "",
+    sanitary_registration_number: "",
+    mpp_registration: "",
+    birth_date: "",
+    phone_number: "",
+    role: "Agente", // Default role
   });
 
   const [notification, setNotification] = useState<{
@@ -31,10 +45,35 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
     message: string;
   }>({ show: false, type: "success", title: "", message: "" });
 
+  const profile = useAuthStore((state) => state.profile);
+
   const { data: pharmacies = [] } = useApiQuery<any[]>(
-    ["farmacias-select"],
-    "/admin/Pharmacy/searchpharmacy",
+    ["farmacias-select", profile?.id_group],
+    profile?.id_group
+      ? `/admin/Pharmacy/searchpharmacyforgroup/${profile.id_group}`
+      : "/admin/Pharmacy/searchpharmacy",
+    { enabled: isOpen },
   );
+
+  const pharmacyOptions = useMemo(() => {
+    if (!Array.isArray(pharmacies)) return [];
+
+    return pharmacies
+      .map((p: any) => {
+        // Intentamos obtener el ID de todas las formas posibles observadas en el proyecto
+        const id = p.id_pharmacy || p.id || p.id_farmacia || p._id;
+        return {
+          label: p.name || p.pharmacy_name || p.nombre || "Sin nombre",
+          value: id !== undefined && id !== null ? String(id) : "",
+        };
+      })
+      .filter((opt) => opt.value !== "");
+  }, [pharmacies]);
+
+  console.log("[AGENT_DEBUG] Profile:", profile);
+  console.log("[AGENT_DEBUG] Pharmacies raw:", pharmacies);
+  console.log("[AGENT_DEBUG] Pharmacy options:", pharmacyOptions);
+  console.log("[AGENT_DEBUG] Current id_pharmacy:", formData.id_pharmacy);
 
   useEffect(() => {
     if (!isOpen) {
@@ -46,14 +85,53 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
         username: "",
         password: "",
         confirmPassword: "",
+        email: "",
+        sanitary_registration_number: "",
+        mpp_registration: "",
+        birth_date: "",
+        phone_number: "",
+        role: "admin",
       });
     }
   }, [isOpen]);
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: any) => {
-      // Ajustar segun el endpoint real del backend
-      await api.post("/admin/Pharmacy/createagent", data);
+      // Obtenemos datos del grupo del store
+      const profile = useAuthStore.getState().profile;
+
+      const payload = {
+        group_id: profile?.id_group || "",
+        group_name: profile?.name_group || "",
+        email: data.email,
+        sanitary_registration_number: data.sanitary_registration_number,
+        mpp_registration: data.mpp_registration,
+        birth_date: data.birth_date,
+        phone_number: data.phone_number,
+        agent_id: ulid(),
+        agent_username: data.username,
+        agent_password: data.password,
+        medicines: [],
+        orders: [],
+        pending_orders: [],
+        pharmacyName:
+          pharmacies.find((p: any) => {
+            const id = p.id_pharmacy || p.id || p.id_farmacia || p._id;
+            return String(id) === String(data.id_pharmacy);
+          })?.name ||
+          pharmacies.find((p: any) => {
+            const id = p.id_pharmacy || p.id || p.id_farmacia || p._id;
+            return String(id) === String(data.id_pharmacy);
+          })?.pharmacy_name ||
+          "",
+        pharmacyId: data.id_pharmacy,
+        permits: data.permissions,
+        role: data.role,
+      };
+
+      console.log("[AGENT_DEBUG] Payload:", JSON.stringify(payload, null, 2));
+
+      await api.post("/admin/Agent/create", payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agentes"] });
@@ -77,12 +155,24 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
 
   const handleContinue = () => {
     if (step === 1) {
-      if (!formData.nombreAgente || !formData.id_pharmacy) {
+      const missingFields = [];
+      if (!formData.nombreAgente) missingFields.push("Nombre del Agente");
+      if (!formData.email) missingFields.push("Email");
+      if (!formData.phone_number) missingFields.push("Teléfono");
+      if (!formData.id_pharmacy) missingFields.push("Farmacia");
+      if (!formData.sanitary_registration_number)
+        missingFields.push("Registro Sanitario");
+      if (!formData.mpp_registration) missingFields.push("Registro MPP");
+      if (!formData.birth_date) missingFields.push("Fecha de Nacimiento");
+      if (formData.permissions.length === 0)
+        missingFields.push("Cargos (selecciona al menos uno)");
+
+      if (missingFields.length > 0) {
         setNotification({
           show: true,
           type: "error",
           title: "Datos incompletos",
-          message: "Por favor completa el nombre y selecciona una farmacia.",
+          message: `Faltan los siguientes campos: ${missingFields.join(", ")}.`,
         });
         return;
       }
@@ -114,11 +204,6 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
         : [...prev.permissions, perm],
     }));
   };
-
-  const pharmacyOptions = pharmacies.map((p) => ({
-    label: p.name,
-    value: p.id_pharmacy,
-  }));
 
   return {
     step,

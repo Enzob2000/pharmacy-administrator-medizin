@@ -1,14 +1,16 @@
 "use client";
 import { useState } from "react";
 import {
-  FaUser,
-  FaLock,
   FaEye,
   FaEyeSlash,
-  FaCircleNotch,
+  FaGoogle,
+  FaApple,
+  FaFacebook,
 } from "react-icons/fa";
+import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useAuthStore } from "@/store/useAuthStore";
 
 export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -34,6 +36,8 @@ export default function LoginForm() {
         body: JSON.stringify({ username, password }),
       });
 
+      console.log(apiResponse);
+
       if (!apiResponse.ok) {
         const errorData = await apiResponse.json().catch(() => ({}));
         setError(
@@ -45,7 +49,11 @@ export default function LoginForm() {
 
       const userData = await apiResponse.json();
 
-      console.log("Datos del Usuario: ", userData);
+      console.log(
+        "[LOGIN_DEBUG] Full userData:",
+        JSON.stringify(userData, null, 2),
+      );
+      console.log("[LOGIN_DEBUG] Status:", apiResponse.status);
 
       const result = await signIn("credentials", {
         isDirectLogin: "true",
@@ -57,6 +65,20 @@ export default function LoginForm() {
         setError(result.error);
         setIsLoading(false);
       } else {
+        // Guardamos el perfil en el store global de Zustand
+        const user = userData.admin || userData.user;
+        const group = userData.grouppharmacy;
+
+        useAuthStore.getState().setProfile({
+          id: String(user.id),
+          name: group?.proprietary?.name || user.name || "",
+          email: user.email,
+          role: user.rol || user.role,
+          id_group: String(group?.id || user.id_group || ""),
+          name_group: String(group?.name_group || ""),
+          id_user: String(user.id),
+        });
+
         localStorage.setItem("startedSession", "true");
         window.location.href = "/panel";
       }
@@ -67,87 +89,125 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-lg rounded-[2.5rem] bg-white p-10 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] border border-gray-100">
-      <div className="mb-8 text-center">
-        <h2 className="text-2xl font-black text-gray-800 tracking-tight">
-          Iniciar Sesión
+    <div className="bg-white rounded-[2.5rem] p-12 shadow-2xl border border-gray-50">
+      <div className="text-center mb-10">
+        <h2 className="text-xl font-extrabold text-[#1a1a1a] tracking-tight">
+          Iniciar sesión
         </h2>
       </div>
 
-      <form onSubmit={handleLogin} className="space-y-10">
-        {error && (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
-            <p className="text-red-700 text-sm font-medium">{error}</p>
-          </div>
-        )}
-        {/* Input Usuario */}
-        <div className="group">
-          <label className="block text-sm font-bold text-gray-700 mb-2 ml-1">
-            Nombre de usuario
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 text-sm rounded-2xl text-center font-medium">
+          {error}
+        </div>
+      )}
+
+      <form className="space-y-6" onSubmit={handleLogin}>
+        <div className="space-y-1.5">
+          <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">
+            Correo electrónico o usuario
           </label>
-          <div className="relative">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 group-focus-within:text-blue-600 transition-colors">
-              <FaUser />
-            </span>
-            <input
-              type="text"
-              required
-              disabled={isLoading}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Nombre de usuario"
-              className="w-full rounded-2xl border-2 border-gray-100 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 placeholder-gray-600 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all disabled:opacity-50 disabled:bg-gray-100"
-            />
-          </div>
+          <input
+            type="text"
+            placeholder="Ingresa el correo"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            className="w-full p-4 text-black bg-gray-50 border border-gray-100 rounded-2xl focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-300 text-sm"
+          />
         </div>
 
-        {/* Input Contraseña */}
-        <div className="group">
-          <label className="block text-sm font-bold text-gray-700 mb-2 ml-1">
+        <div className="space-y-1.5">
+          <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">
             Contraseña
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 group-focus-within:text-blue-600 transition-colors">
-              <FaLock />
-            </span>
             <input
               type={showPassword ? "text" : "password"}
-              required
-              disabled={isLoading}
+              placeholder="Ingresa tu Contraseña"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Tu clave de acceso"
-              className="w-full rounded-2xl border-2 border-gray-100 bg-gray-50 py-3.5 pl-12 pr-12 text-gray-900 placeholder-gray-600 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all disabled:opacity-50 disabled:bg-gray-100"
+              className="text-black w-full p-4 bg-gray-50 border border-gray-100 rounded-2xl focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-300 text-sm"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-400 hover:text-blue-600 transition-colors"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition-colors"
             >
-              {showPassword ? <FaEyeSlash size={20} /> : <FaEye size={20} />}
+              {showPassword ? (
+                <FaEyeSlash className="text-lg" />
+              ) : (
+                <FaEye className="text-lg" />
+              )}
             </button>
           </div>
         </div>
 
-        <div className="mt-12">
-          <button
-            disabled={isLoading}
-            className={`w-full flex items-center justify-center gap-3 rounded-2xl py-4 font-bold text-white shadow-lg transform transition-all active:scale-95 ${
-              isLoading
-                ? "bg-blue-400 cursor-not-allowed opacity-80"
-                : "bg-blue-600 hover:bg-blue-700 hover:shadow-blue-200 hover:-translate-y-0.5"
-            }`}
-          >
-            {isLoading ? (
-              <>
-                <FaCircleNotch className="animate-spin text-xl" />
-                <span>Iniciando...</span>
-              </>
-            ) : (
-              "Iniciar Sesión"
-            )}
+        <div className="flex items-center justify-between px-1">
+          <label className="flex items-center gap-2 cursor-pointer group">
+            <div className="relative flex items-center">
+              <input
+                type="checkbox"
+                className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-gray-200 transition-all checked:bg-[#005eff] checked:border-[#005eff]"
+              />
+              <svg
+                className="absolute text-white w-3.5 h-3.5 mt-0.5 ml-0.5 opacity-0 peer-checked:opacity-100 pointer-events-none"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <span className="text-xs font-medium text-gray-500 group-hover:text-gray-700">
+              Recuérdame
+            </span>
+          </label>
+          {/* <img
+            src="/captcha_placeholder.png"
+            alt="Captcha"
+            className="h-8 opacity-50"
+          /> */}
+        </div>
+
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="w-full bg-[#005eff] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-100 hover:bg-blue-600 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isLoading ? "Iniciando sesión..." : "Iniciar sesión"}
+        </button>
+
+        <div className="relative flex items-center py-4">
+          <div className="flex-grow border-t border-gray-100"></div>
+          <span className="px-3 text-gray-400 text-xs font-medium">or</span>
+          <div className="flex-grow border-t border-gray-100"></div>
+        </div>
+
+        <div className="flex justify-center gap-6">
+          <button className="p-3.5 border border-gray-100 rounded-2xl hover:bg-gray-50 transition-all hover:shadow-sm">
+            <FaFacebook className="text-[#1877F2] text-xl" />
+          </button>
+          <button className="p-3.5 border border-gray-100 rounded-2xl hover:bg-gray-50 transition-all hover:shadow-sm">
+            <FaApple className="text-black text-xl" />
+          </button>
+          <button className="p-3.5 border border-gray-100 rounded-2xl hover:bg-gray-50 transition-all hover:shadow-sm">
+            <FaGoogle className="text-[#EA4335] text-xl" />
           </button>
         </div>
+
+        <p className="text-center text-xs text-gray-500 pt-4">
+          ¿No tienes una cuenta?{" "}
+          <Link
+            href="/register"
+            className="text-[#005eff] font-bold hover:underline"
+          >
+            Regístrate
+          </Link>
+        </p>
       </form>
     </div>
   );

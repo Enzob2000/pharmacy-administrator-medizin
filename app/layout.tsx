@@ -21,8 +21,8 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Administrativo General | Medizin",
-  description: "Aplicación de administración medizin.",
+  title: "Administrativo de Farmacia | Medizin",
+  description: "Aplicación de administración de farmacias de Medizin.",
   icons: {
     icon: "/icon-medizin.svg",
     apple: "/icon-medizin.svg",

@@ -60,13 +60,28 @@ export function CrearAgenteModal({
           {/* PASO 1: DATOS Y PERMISOS */}
           {step === 1 && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-              <div className="space-y-6">
+              <div className="space-y-4">
                 <FormInput
                   label="Nombre del Agente"
                   placeholder="Pepe"
                   value={formData.nombreAgente}
                   onChange={(v) =>
                     setFormData({ ...formData, nombreAgente: v })
+                  }
+                />
+                <FormInput
+                  label="Email"
+                  placeholder="ejemplo@correo.com"
+                  type="email"
+                  value={formData.email}
+                  onChange={(v) => setFormData({ ...formData, email: v })}
+                />
+                <FormInput
+                  label="Teléfono"
+                  placeholder="+58 412..."
+                  value={formData.phone_number}
+                  onChange={(v) =>
+                    setFormData({ ...formData, phone_number: v })
                   }
                 />
                 <FormSelect
@@ -78,15 +93,47 @@ export function CrearAgenteModal({
                     ...pharmacyOptions,
                   ]}
                 />
+                <FormInput
+                  label="Registro Sanitario"
+                  placeholder="Nro. Registro"
+                  value={formData.sanitary_registration_number}
+                  onChange={(v) =>
+                    setFormData({
+                      ...formData,
+                      sanitary_registration_number: v,
+                    })
+                  }
+                />
+                <div className="grid grid-cols-2 gap-4">
+                  <FormInput
+                    label="Registro MPP"
+                    placeholder="MPP..."
+                    value={formData.mpp_registration}
+                    onChange={(v) =>
+                      setFormData({ ...formData, mpp_registration: v })
+                    }
+                  />
+                  <FormInput
+                    label="Fecha de Nacimiento"
+                    type="date"
+                    value={formData.birth_date}
+                    onChange={(v) =>
+                      setFormData({ ...formData, birth_date: v })
+                    }
+                  />
+                </div>
               </div>
 
               <div className="space-y-4">
                 <label className="text-sm font-bold text-gray-700">
                   Asignar Cargos <span className="text-red-500">*</span>
                 </label>
-                <div className="grid grid-cols-1 gap-2">
+                <div className="grid grid-cols-1 gap-2 bg-gray-50 p-4 rounded-2xl border border-gray-100 max-h-[350px] overflow-y-auto">
                   {PERMISSIONS.map((perm) => (
-                    <div key={perm} className="flex items-center gap-3">
+                    <div
+                      key={perm}
+                      className="flex items-center gap-3 p-2 hover:bg-white rounded-lg transition-colors"
+                    >
                       <input
                         type="checkbox"
                         id={perm}
@@ -96,7 +143,7 @@ export function CrearAgenteModal({
                       />
                       <label
                         htmlFor={perm}
-                        className="text-sm text-gray-600 font-medium cursor-pointer"
+                        className="text-sm text-gray-600 font-medium cursor-pointer flex-grow"
                       >
                         {perm}
                       </label>
