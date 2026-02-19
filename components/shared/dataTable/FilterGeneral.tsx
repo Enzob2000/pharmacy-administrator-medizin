@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { RiCalendarLine, RiCloseLine, RiSearchLine } from "react-icons/ri";
 import { FilterContainer, MultiSelectFilter } from "./FilterSystem";
@@ -23,6 +24,7 @@ interface FilterGeneralProps<T> {
   data?: T[];
   onFilterChange: (filters: Record<string, any>) => void;
   className?: string;
+  onResetRef?: (resetFn: () => void) => void;
 }
 
 export function FilterGeneral<T>({
@@ -30,6 +32,7 @@ export function FilterGeneral<T>({
   data,
   onFilterChange,
   className,
+  onResetRef,
 }: FilterGeneralProps<T>) {
   const [internalFilters, setInternalFilters] = useState<Record<string, any>>(
     {},
@@ -38,6 +41,11 @@ export function FilterGeneral<T>({
   const handleReset = useCallback(() => {
     setInternalFilters({});
   }, []);
+
+  // Expose handleReset so the parent toolbar can trigger it
+  useEffect(() => {
+    onResetRef?.(handleReset);
+  }, [handleReset, onResetRef]);
 
   useEffect(() => {
     onFilterChange(internalFilters);
@@ -353,5 +361,3 @@ function DynamicSelectFilter({
     />
   );
 }
-
-import React from "react";

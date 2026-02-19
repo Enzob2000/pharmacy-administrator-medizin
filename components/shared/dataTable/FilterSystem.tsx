@@ -45,7 +45,6 @@ export function MultiSelectFilter({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  
   const isAllState = selectedValues === undefined || selectedValues === null;
   const isNoneState =
     Array.isArray(selectedValues) && selectedValues.length === 0;
@@ -146,34 +145,16 @@ export function MultiSelectFilter({
   );
 }
 
-export function ResetFiltersButton({ onReset }: { onReset: () => void }) {
-  return (
-    <button
-      onClick={onReset}
-      title="Reestablecer filtros"
-      className="flex items-center justify-center p-2.5 bg-red-50 text-red-600 hover:bg-red-100 border border-red-100 rounded-xl transition-all active:scale-95 group"
-    >
-      <RiRestartLine
-        className="group-hover:-rotate-90 transition-transform duration-300"
-        size={18}
-      />
-    </button>
-  );
-}
-
 export function FilterContainer({
   children,
-  onReset,
   className,
 }: {
   children: React.ReactNode;
-  onReset?: () => void;
+  onReset?: () => void; // kept for backward compat, no longer used here
   className?: string;
 }) {
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className || ""}`}>
-      {onReset && <ResetFiltersButton onReset={onReset} />}
-      {onReset && <div className="hidden lg:block w-px h-8 bg-gray-200 mx-1" />}
       {children}
     </div>
   );

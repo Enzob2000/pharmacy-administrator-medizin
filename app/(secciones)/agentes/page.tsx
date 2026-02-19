@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import {
@@ -22,6 +22,7 @@ export default function AgentesPage() {
   const [filters, setFilters] = useState({});
   const [isAddingAgent, setIsAddingAgent] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<any>(null);
+  const resetFiltersRef = useRef<(() => void) | null>(null);
   const [notification, setNotification] = useState<{
     show: boolean;
     type: "success" | "error";
@@ -91,9 +92,13 @@ export default function AgentesPage() {
             <FilterGeneral
               config={FILTER_CONFIG}
               onFilterChange={handleFilterChange}
+              onResetRef={(fn) => {
+                resetFiltersRef.current = fn;
+              }}
             />
           }
           externalFilters={filters}
+          onResetFilters={() => resetFiltersRef.current?.()}
           emptyTitle="No se encontraron agentes"
           emptyDescription="Intenta ajustar los filtros o añade un nuevo agente"
           actions={[

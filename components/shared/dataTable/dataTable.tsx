@@ -7,11 +7,11 @@ import {
   RiAddLine,
   RiEdit2Line,
   RiDeleteBin6Line,
-  RiMoonLine,
   RiArrowLeftSLine,
   RiArrowRightSLine,
   RiEyeLine,
   RiArrowDownSLine,
+  RiFilterOffLine,
 } from "react-icons/ri";
 import { useDataTable } from "./useDataTable"; // Importamos el hook
 
@@ -51,6 +51,7 @@ interface DataTableProps<
   emptyTitle?: string;
   emptyDescription?: string;
   error?: any;
+  onResetFilters?: () => void;
 }
 
 export function DataTable<T, F extends Record<string, any>>({
@@ -71,6 +72,7 @@ export function DataTable<T, F extends Record<string, any>>({
   emptyTitle = "No se encontraron datos",
   emptyDescription = "Intenta ajustar los filtros o la búsqueda",
   error,
+  onResetFilters,
 }: DataTableProps<T, F>) {
   // --- Estados locales ---
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
@@ -93,41 +95,117 @@ export function DataTable<T, F extends Record<string, any>>({
   return (
     <div className="w-full flex flex-col gap-4 animate-in fade-in duration-500">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col">
-        {/* --- HEADER: Buscador --- */}
-        <div className="p-4 md:p-6 flex flex-col md:flex-row items-center gap-4 bg-gray-50/50 border-b border-gray-100 rounded-t-2xl">
-          <div className="relative w-full">
-            <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-5" />
-            <input
-              type="text"
-              placeholder={searchLabel}
-              value={searchTerm}
-              onChange={(e) => handleSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm text-gray-800 placeholder-gray-500"
-            />
+        {/* --- HEADER: Buscador, Filtros y Acciones --- */}
+        <div className="p-3 md:p-4 bg-gray-50/50 border-b border-gray-100 rounded-t-2xl">
+          {/* Desktop layout: single row */}
+          <div className="hidden md:flex items-center gap-3">
+            {/* Search — wider on desktop */}
+            <div className="relative w-[260px] shrink-0">
+              <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
+              <input
+                type="text"
+                placeholder={searchLabel}
+                value={searchTerm}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm text-gray-700 placeholder-gray-400"
+              />
+            </div>
+
+            {/* Separator */}
+            {filterComponent && (
+              <div className="w-px h-6 bg-gray-200 shrink-0" />
+            )}
+
+            {/* Filtros inline */}
+            {filterComponent && (
+              <div className="flex flex-wrap items-center gap-2">
+                {filterComponent}
+              </div>
+            )}
+
+            {/* Limpiar filtros — next to filters on left side */}
+            {onResetFilters && (
+              <button
+                onClick={onResetFilters}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 transition-all active:scale-95 whitespace-nowrap"
+              >
+                <RiFilterOffLine size={15} />
+                Limpiar filtros
+              </button>
+            )}
+
+            {/* Right zone: Actions (Refrescar + Crear) */}
+            {actions.length > 0 && (
+              <div className="flex items-center gap-2 ml-auto shrink-0">
+                {actions.map((action, index) => (
+                  <button
+                    key={index}
+                    onClick={action.onClick}
+                    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all text-sm active:scale-95 whitespace-nowrap ${
+                      action.className ||
+                      "bg-blue-600 text-white hover:bg-blue-700"
+                    }`}
+                  >
+                    {action.icon || <RiAddLine size={16} />}
+                    <span>{action.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          {/* Renderizado de filtros */}
-          {filterComponent && (
-            <div className="flex flex-wrap w-full lg:w-auto gap-2">
-              {filterComponent}
+
+          {/* Mobile layout: stacked rows */}
+          <div className="flex flex-col gap-2 md:hidden">
+            {/* Row 1: Search full width */}
+            <div className="relative w-full">
+              <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
+              <input
+                type="text"
+                placeholder={searchLabel}
+                value={searchTerm}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm text-gray-700 placeholder-gray-400"
+              />
             </div>
-          )}
-          {/* Renderizado de Botones de accion */}
-          <div className="flex flex-wrap w-full md:w-auto px-0 justify-end md:px-0 gap-4">
-            <div className="flex flex-wrap w-full md:w-auto gap-2">
-              {actions.map((action, index) => (
-                <button
-                  key={index}
-                  onClick={action.onClick}
-                  // Clases estructurales base + className personalizado
-                  className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-sm active:scale-95 whitespace-nowrap ${
-                    action.className || "bg-blue-600 text-white" // Un fallback por si se olvida poner uno
-                  }`}
-                >
-                  {action.icon || <RiAddLine size={20} />}
-                  <span>{action.label}</span>
-                </button>
-              ))}
-            </div>
+
+            {/* Row 2: Filters + Clear */}
+            {(filterComponent || onResetFilters) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {filterComponent && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {filterComponent}
+                  </div>
+                )}
+                {onResetFilters && (
+                  <button
+                    onClick={onResetFilters}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-red-600 hover:bg-red-50 border border-gray-200 hover:border-red-100 transition-all active:scale-95 whitespace-nowrap"
+                  >
+                    <RiFilterOffLine size={14} />
+                    Limpiar
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Row 3: Action buttons */}
+            {actions.length > 0 && (
+              <div className="flex items-center gap-2 flex-wrap">
+                {actions.map((action, index) => (
+                  <button
+                    key={index}
+                    onClick={action.onClick}
+                    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all text-sm active:scale-95 whitespace-nowrap ${
+                      action.className ||
+                      "bg-blue-600 text-white hover:bg-blue-700"
+                    }`}
+                  >
+                    {action.icon || <RiAddLine size={16} />}
+                    <span>{action.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

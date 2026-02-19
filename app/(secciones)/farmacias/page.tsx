@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import {
@@ -23,6 +23,8 @@ export default function FarmaciasPage() {
   const [filters, setFilters] = useState({});
   const [isAddingPharmacy, setIsAddingPharmacy] = useState(false);
   const [selectedPharmacy, setSelectedPharmacy] = useState<any>(null);
+  const resetFiltersRef = useRef<(() => void) | null>(null);
+
   const [notification, setNotification] = useState<{
     show: boolean;
     type: "success" | "error";
@@ -92,9 +94,13 @@ export default function FarmaciasPage() {
             <FilterGeneral
               config={FILTER_CONFIG}
               onFilterChange={handleFilterChange}
+              onResetRef={(fn) => {
+                resetFiltersRef.current = fn;
+              }}
             />
           }
           externalFilters={filters}
+          onResetFilters={() => resetFiltersRef.current?.()}
           emptyTitle="No se encontraron farmacias"
           emptyDescription="Intenta ajustar los filtros o añade una nueva farmacia"
           actions={[

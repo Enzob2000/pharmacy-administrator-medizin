@@ -2,17 +2,19 @@
 import LoginForm from "@/components/ui/loginForm";
 import { useSession } from "next-auth/react";
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FaKey, FaUserCircle } from "react-icons/fa";
 
 export default function LoginPage() {
   const { status } = useSession();
+  const router = useRouter();
 
   useEffect(() => {
     if (status === "authenticated") {
-      window.location.href = "/panel";
+      router.push("/panel");
     }
-  }, [status]);
+  }, [status, router]);
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center bg-white overflow-x-hidden">

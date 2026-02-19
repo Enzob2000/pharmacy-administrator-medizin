@@ -65,26 +65,16 @@ export default function LoginForm() {
         setError(result.error);
         setIsLoading(false);
       } else {
-        // Guardamos el perfil en el store global de Zustand
-        const user = userData.admin || userData.user;
-        const group = userData.grouppharmacy;
-
-        useAuthStore.getState().setProfile({
-          id: String(user.id),
-          name: group?.proprietary?.name || user.name || "",
-          email: user.email,
-          role: user.rol || user.role,
-          id_group: String(group?.id || user.id_group || ""),
-          name_group: String(group?.name_group || ""),
-          id_user: String(user.id),
-        });
-
         localStorage.setItem("startedSession", "true");
-        window.location.href = "/panel";
+        router.push("/panel");
       }
     } catch (err: any) {
-      setError("Error de conexión con el servidor");
-      setIsLoading(false);
+      // Si ya estamos autenticados, ignoramos cualquier error de "conexión" que pueda
+      // ocurrir durante el desmontaje del componente (race condition).
+      if (status !== "authenticated") {
+        setError("Error de conexión con el servidor");
+        setIsLoading(false);
+      }
     }
   };
 
