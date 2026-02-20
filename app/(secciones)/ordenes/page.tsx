@@ -69,14 +69,6 @@ export default function OrdenesPage() {
               onClick: () => refetch(),
               className: "bg-emerald-500 text-white hover:bg-emerald-600",
             },
-            {
-              label: "Crear Grupo",
-              onClick: () => setIsAddingGroup(true),
-            },
-            {
-              label: "Añadir Farmacia",
-              onClick: () => setIsAddingPharmacy(true),
-            },
           ]}
         />
 
