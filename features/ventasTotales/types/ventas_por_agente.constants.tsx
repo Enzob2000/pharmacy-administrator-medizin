@@ -1,13 +1,13 @@
 import { FilterConfig } from "@/components/shared/dataTable/FilterGeneral";
 
 export interface AgentStat {
-  id: string;
-  name: string;
+  id: string; // Will use name_agent as id for key purposes if id is not present
+  name: string; // name_agent
   categories_count: number;
-  total_sales: number;
+  total_sales: number; // Sum of categories total
   // Details for expansion
-  categories: { name: string; amount: number }[];
-  products: { name: string; amount: number }[];
+  categories: { name: string; amount: number }[]; // category -> name, total -> amount
+  products: { name: string; amount: number }[]; // Keeping this for compatibility, though API might not return it yet
 }
 
 export const COLUMNS_AGENT_STATS = [
@@ -22,25 +22,5 @@ export const COLUMNS_AGENT_STATS = [
         BsS
       </span>
     ),
-  },
-];
-
-export const FILTER_CONFIG_AGENT_STATS: FilterConfig[] = [
-  {
-    key: "dateRange",
-    label: "Fecha",
-    type: "date-range",
-  },
-  {
-    key: "saleType",
-    label: "Tipo de venta",
-    type: "select",
-    options: ["Local", "Delivery", "Pickup"],
-  },
-  {
-    key: "orderStatus",
-    label: "Estado del pedido",
-    type: "select",
-    options: ["Completado", "Cancelado", "Pendiente"],
   },
 ];

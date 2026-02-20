@@ -24,7 +24,6 @@ export default function FarmaciasPage() {
   const [isAddingPharmacy, setIsAddingPharmacy] = useState(false);
   const [selectedPharmacy, setSelectedPharmacy] = useState<any>(null);
   const resetFiltersRef = useRef<(() => void) | null>(null);
-
   const [notification, setNotification] = useState<{
     show: boolean;
     type: "success" | "error";

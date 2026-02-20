@@ -41,15 +41,23 @@ function StatItem({ label, value, count, icon, color }: StatItemProps) {
   );
 }
 
-export function VentasStatsSummary() {
+export function VentasStatsSummary({
+  totalSales,
+  totalOrders,
+}: {
+  totalSales?: number;
+  totalOrders?: number;
+}) {
   const iconSize = 28;
 
   return (
     <div className="flex flex-wrap gap-6 mb-10">
       <StatItem
         label="Ventas Totales"
-        value="52,000 BsS"
-        count={240}
+        value={`${(totalSales || 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+        })} BsS`}
+        count={totalOrders}
         icon={<HiOutlineCurrencyDollar size={iconSize} />}
         color="bg-blue-600"
       />

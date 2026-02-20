@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import {
@@ -16,8 +16,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import { DeleteConfirmDialog } from "@/components/shared/modals/DeleteConfirmDialog";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
+import { useAuthStore } from "@/store/useAuthStore";
+import axios from "axios";
 
 export default function AgentesPage() {
+  const { profile } = useAuthStore();
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({});
   const [isAddingAgent, setIsAddingAgent] = useState(false);
@@ -36,14 +39,23 @@ export default function AgentesPage() {
     name: string;
   }>({ show: false, id: null, name: "" });
 
+  const groupId = useAuthStore((state) => state.profile?.id_group);
+
+  // 2. Pasarlo al hook
   const { data, isLoading, error, refetch } = useApiQuery<any[]>(
-    ["agentes"],
-    "/admin/Pharmacy/searchpharmacy", // Asumiendo este endpoint por ahora
+    ["agentes", groupId],
+    `/admin/Agent/search_agent_by_group/${groupId}`,
   );
+
+  //   console.log("--- Estado de la Query de Agentes ---");
+  // console.log("Datos (data):", data);
+  // console.log("Cargando (isLoading):", isLoading);
+  // console.log("Error:", error);
+  // console.log("-------------------------------------");
 
   const { mutate: deleteAgent, isPending: isDeleting } = useMutation({
     mutationFn: async (id: string) => {
-      await api.delete(`/admin/Pharmacy/deletepharmacy/${id}`);
+      await api.delete(`/admin/Agent/delete/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agentes"] });
@@ -67,7 +79,20 @@ export default function AgentesPage() {
   });
 
   const handleDelete = (item: any) => {
-    setDeleteDialog({ show: true, id: item.id_pharmacy, name: item.name });
+    // // LOG DE VERIFICACIÓN
+    // console.log("🛠️ Intentando eliminar item:", item);
+    // console.log("🆔 ID detectado:", item.id);
+
+    if (!item.id) {
+      console.error("❌ Error: El item no tiene la propiedad 'id'");
+      return;
+    }
+
+    setDeleteDialog({
+      show: true,
+      id: item.id,
+      name: item.agentUsername,
+    });
   };
 
   const handleFilterChange = useCallback((newFilters: any) => {
@@ -85,8 +110,8 @@ export default function AgentesPage() {
           loading={isLoading}
           error={error}
           columns={columns}
-          onView={(item) => setSelectedAgent(item)}
-          onEdit={(item: any) => console.log("Editando", item.name)}
+          // onView={(item) => setSelectedAgent(item)}
+          // onEdit={(item: any) => console.log("Editando", item.name)}
           onDelete={handleDelete}
           filterComponent={
             <FilterGeneral

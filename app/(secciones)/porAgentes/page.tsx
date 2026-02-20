@@ -1,66 +1,119 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import {
   COLUMNS_AGENT_STATS,
-  FILTER_CONFIG_AGENT_STATS,
   AgentStat,
 } from "@/features/ventasTotales/types/ventas_por_agente.constants";
-import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { VentasStatsSummary } from "@/features/ventasTotales/components/VentasStatsSummary";
 import { VentasDetalleExpandido } from "@/features/ventasTotales/components/VentasDetalleExpandido";
+import { useAuthStore } from "@/store/useAuthStore";
 import { useApiQuery } from "@/hooks/useApi";
+import { HiOutlineFilter, HiOutlineRefresh } from "react-icons/hi";
+
+// Mock data for visualization when the API is empty
+const MOCK_AGENT_DATA = [
+  {
+    name_agent: "FERNANDO RODRIGUEZ",
+    total_orders: 25,
+    categories: [
+      { category: "FARMACIA Y SALUD", count: 5, total: 3700 },
+      { category: "BELLEZA", count: 3, total: 5200 },
+      { category: "CUIDADO PERSONAL", count: 2, total: 1800 },
+      { category: "ALIMENTOS Y BEBIDAS", count: 4, total: 1300 },
+      { category: "BEBÉ", count: 1, total: 2700 },
+    ],
+  },
+  {
+    name_agent: "CARLOS RODRIGUEZ",
+    total_orders: 12,
+    categories: [{ category: "FARMACIA Y SALUD", count: 10, total: 14700 }],
+  },
+  {
+    name_agent: "LUIS PEREZ",
+    total_orders: 8,
+    categories: [{ category: "BELLEZA", count: 8, total: 14700 }],
+  },
+  {
+    name_agent: "MARIA ESTABA",
+    total_orders: 15,
+    categories: [{ category: "CUIDADO PERSONAL", count: 15, total: 14700 }],
+  },
+];
 
 export default function PorAgentePage() {
-  const [filters, setFilters] = useState({});
+  const { profile } = useAuthStore();
+  const id_group = profile?.id_group;
 
-  // Mock data to demonstrate the UI based on image
-  const mockData: AgentStat[] = [
-    {
-      id: "1",
-      name: "FERNANDO RODRIGUEZ",
-      categories_count: 5,
-      total_sales: 14700,
-      categories: [
-        { name: "Medicina General", amount: 5000 },
-        { name: "Antibióticos", amount: 4700 },
-        { name: "Cuidado Personal", amount: 5000 },
-      ],
-      products: [
-        { name: "Ibuprofeno 400mg", amount: 2000 },
-        { name: "Amoxicilina 500mg", amount: 2700 },
-      ],
-    },
-    {
-      id: "2",
-      name: "CARLOS RODRIGUEZ",
-      categories_count: 5,
-      total_sales: 14700,
-      categories: [{ name: "Vitaminas", amount: 14700 }],
-      products: [{ name: "Centrum", amount: 14700 }],
-    },
-    {
-      id: "3",
-      name: "LUIS PEREZ",
-      categories_count: 5,
-      total_sales: 14700,
-      categories: [],
-      products: [],
-    },
-    {
-      id: "4",
-      name: "MARIA ESTABA",
-      categories_count: 5,
-      total_sales: 14700,
-      categories: [],
-      products: [],
-    },
-  ];
+  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [queryDate, setQueryDate] = useState<string>("");
 
-  const handleFilterChange = useCallback((newFilters: any) => {
-    setFilters(newFilters);
+  useEffect(() => {
+    const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+    setSelectedDate(today);
+    setQueryDate(today);
   }, []);
+
+  // Formato Date para API: "YYYY-MM-DDT00:00:00Z"
+  const formatDateForApi = (dateString: string) => {
+    if (!dateString) return "";
+    return `${dateString}T00:00:00Z`;
+  };
+
+  const { data, isLoading, isError } = useApiQuery(
+    ["agentStats", queryDate, id_group],
+    "/admin/Orders/SearchOrdersAgents",
+    {
+      method: "POST",
+      body: {
+        id_group: id_group,
+        date: formatDateForApi(queryDate),
+      },
+      enabled: !!queryDate && !!id_group,
+    },
+  );
+
+  // Use API data if available, otherwise use mock data for visualization
+  const displayData =
+    Array.isArray(data) && data.length > 0 ? data : MOCK_AGENT_DATA;
+
+  const mappedData: AgentStat[] = displayData.map((item: any) => ({
+    id: item.name_agent || Math.random().toString(),
+    name: item.name_agent || "Desconocido",
+    categories_count: item.categories?.length || 0,
+    total_sales:
+      item.categories?.reduce(
+        (sum: number, cat: any) => sum + (cat.total || 0),
+        0,
+      ) || 0,
+    categories:
+      item.categories?.map((cat: any) => ({
+        name: cat.category,
+        amount: cat.total,
+      })) || [],
+    products: [],
+  }));
+
+  const totalSalesOverall = mappedData.reduce(
+    (sum, agent) => sum + agent.total_sales,
+    0,
+  );
+  const totalOrdersOverall =
+    displayData.reduce(
+      (sum: number, agent: any) => sum + (agent.total_orders || 0),
+      0,
+    ) || 0;
+
+  const handleFilter = () => {
+    setQueryDate(selectedDate);
+  };
+
+  const handleClear = () => {
+    const today = new Date().toISOString().split("T")[0];
+    setSelectedDate(today);
+    setQueryDate(today);
+  };
 
   return (
     <DashboardLayout>
@@ -71,26 +124,54 @@ export default function PorAgentePage() {
           </h1>
         </div>
 
-        {/* Componente de Filtros */}
-        <div className="mb-8">
-          <FilterGeneral
-            config={FILTER_CONFIG_AGENT_STATS}
-            onFilterChange={handleFilterChange}
-          />
+        {/* Custom Filter Section */}
+        <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-8 flex flex-wrap items-end gap-4">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-bold text-gray-600 ml-1">
+              Fecha
+            </label>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 outline-none transition-all"
+            />
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={handleFilter}
+              className="flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 font-medium rounded-xl text-sm px-5 py-2.5 transition-all shadow-md hover:shadow-lg"
+            >
+              <HiOutlineFilter className="text-lg" />
+              Filtrar
+            </button>
+            <button
+              onClick={handleClear}
+              className="flex items-center gap-2 text-red-500 bg-white border border-red-100 hover:bg-red-50 focus:ring-4 focus:ring-red-100 font-medium rounded-xl text-sm px-5 py-2.5 transition-all hover:border-red-200"
+            >
+              <HiOutlineRefresh className="text-lg" />
+              Restablecer filtro
+            </button>
+          </div>
         </div>
 
         {/* Cards de Totales */}
-        <VentasStatsSummary />
+        <VentasStatsSummary
+          totalSales={totalSalesOverall}
+          totalOrders={totalOrdersOverall}
+        />
 
         {/* Tabla de Estadísticas */}
         <div className="mt-10">
           <h2 className="text-xl font-bold text-gray-800 mb-6">
-            Estadísticas por Agente
+            Estadísticas por Farmacia
           </h2>
           <DataTable
-            data={mockData}
+            data={mappedData}
             columns={COLUMNS_AGENT_STATS}
             itemsPerPage={10}
+            loading={isLoading}
             expandableRowRender={(item: AgentStat) => (
               <div className="p-6 bg-gray-50/50 rounded-2xl mx-4 mb-4">
                 <VentasDetalleExpandido
@@ -99,8 +180,16 @@ export default function PorAgentePage() {
                 />
               </div>
             )}
-            emptyTitle="No se encontraron estadísticas"
-            emptyDescription="Prueba ajustando el rango de fechas o los filtros"
+            emptyTitle={
+              isError
+                ? "Error al cargar datos"
+                : "No se encontraron estadísticas"
+            }
+            emptyDescription={
+              isError
+                ? "Por favor intenta nuevamente más tarde"
+                : "Prueba ajustando la fecha seleccionada"
+            }
           />
         </div>
       </div>

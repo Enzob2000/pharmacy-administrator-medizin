@@ -1,29 +1,40 @@
 import React from "react";
 import { ApiText } from "@/features/grupos/components/ApiText";
 
+// 1. Interfaz fiel a los datos que recibes del console.log
 export interface Agente {
-  id_pharmacy: string;
-  name: string;
-  id_group: string;
-  health_code: string;
-  rif: string;
-  payment: {
-    name: string;
-    cedula: string;
-    bank_account: string;
-  };
+  id: string;
+  agentUsername: string; // "pepe"
+  email: string;
+  groupName: string;
+  groupId: string;
+  pharmacyId: string;
+  pharmacyName: string;
+  role: string;        // "admin"
+  phoneNumber: string;
+  sanitaryRegistrationNumber: string;
+  mppRegistration: string;
+  permits: string[];
 }
 
 export const columns = [
-  { header: "NOMBRE DEL AGENTE", key: "name" },
-  { header: "CARGOS", key: "positions" }, // Will map to positions/role
-  { header: "USUARIO", key: "username" },
-  { header: "CONTRASEÑA", key: "password" },
+  { 
+    header: "NOMBRE DEL AGENTE", 
+    key: "agentUsername" // Usamos agentUsername porque ahí viene "pepe"
+  },
+  { 
+    header: "USUARIO", 
+    key: "agentUsername" // Tal cual pediste, se repite el campo de usuario
+  },
+  {
+    header: "ROL",
+    key: "role" // El valor "admin"
+  }
 ];
 
 export const FILTER_CONFIG = [
   {
-    key: "id_group",
+    key: "groupId", 
     label: "Grupos",
     type: "select" as const,
     endpoint: "/admin/PharmacyGroup/groupsPharmacy",

@@ -155,15 +155,6 @@ export default function Sidebar({
 
       <div className="p-10 border-t border-gray-50">
         <button
-          onClick={() => router.push("/configuracion")}
-          className="flex items-center text-gray-700 hover:text-primary transition-colors w-full font-medium gap-5 cursor-pointer mb-4"
-        >
-          <div className="p-2 rounded-lg bg-gray-50 group-hover:bg-primary/10 transition-colors">
-            <HiOutlineLogout size={20} className="rotate-180" />
-          </div>
-          <span>Configuración</span>
-        </button>
-        <button
           onClick={handleLogout}
           className="flex items-center text-gray-500 hover:text-red-600 transition-colors w-full font-medium gap-5 cursor-pointer"
         >
