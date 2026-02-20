@@ -20,13 +20,3 @@ export const columns = [
   { header: "Ubicación", key: "health_code" },
 ];
 
-export const FILTER_CONFIG = [
-  {
-    key: "id_group",
-    label: "Grupos",
-    type: "select" as const,
-    endpoint: "/admin/PharmacyGroup/groupsPharmacy",
-    optionKey: "name_group",
-    valueKey: "id",
-  },
-];

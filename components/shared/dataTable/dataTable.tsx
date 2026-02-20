@@ -97,10 +97,11 @@ export function DataTable<T, F extends Record<string, any>>({
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col">
         {/* --- HEADER: Buscador, Filtros y Acciones --- */}
         <div className="p-3 md:p-4 bg-gray-50/50 border-b border-gray-100 rounded-t-2xl">
-          {/* Desktop layout: single row */}
-          <div className="hidden md:flex items-center gap-3">
-            {/* Search — wider on desktop */}
-            <div className="relative w-[260px] shrink-0">
+          {/* Desktop & Tablet layout */}
+          <div className="hidden md:flex flex-wrap items-center gap-y-4 gap-x-3">
+            
+            {/* Contenedor de Búsqueda — Ahora usa min-width en lugar de width fijo */}
+            <div className="relative min-w-[200px] flex-1 max-w-[300px] shrink-0">
               <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
               <input
                 type="text"
@@ -111,52 +112,52 @@ export function DataTable<T, F extends Record<string, any>>({
               />
             </div>
 
-            {/* Separator */}
+            {/* Separador Visual — Se oculta si el espacio es muy pequeño */}
             {filterComponent && (
-              <div className="w-px h-6 bg-gray-200 shrink-0" />
+              <div className="hidden lg:block w-px h-6 bg-gray-200 shrink-0" />
             )}
 
-            {/* Filtros inline */}
-            {filterComponent && (
-              <div className="flex flex-wrap items-center gap-2">
-                {filterComponent}
-              </div>
-            )}
+            {/* Zona de Filtros + Limpiar — Permite envolver si no caben */}
+            <div className="flex flex-wrap items-center gap-2">
+              {filterComponent && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {filterComponent}
+                </div>
+              )}
 
-            {/* Limpiar filtros — next to filters on left side */}
-            {onResetFilters && (
-              <button
-                onClick={onResetFilters}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 transition-all active:scale-95 whitespace-nowrap"
-              >
-                <RiFilterOffLine size={15} />
-                Limpiar filtros
-              </button>
-            )}
+              {onResetFilters && (
+                <button
+                  onClick={onResetFilters}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] lg:text-xs font-semibold text-gray-500 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 transition-all active:scale-95 whitespace-nowrap"
+                >
+                  <RiFilterOffLine size={15} />
+                  <span className="hidden sm:inline">Limpiar filtros</span>
+                  <span className="sm:hidden">Limpiar</span>
+                </button>
+              )}
+            </div>
 
-            {/* Right zone: Actions (Refrescar + Crear) */}
-            {actions.length > 0 && (
-              <div className="flex items-center gap-2 ml-auto shrink-0">
-                {actions.map((action, index) => (
-                  <button
-                    key={index}
-                    onClick={action.onClick}
-                    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all text-sm active:scale-95 whitespace-nowrap ${
-                      action.className ||
-                      "bg-blue-600 text-white hover:bg-blue-700"
-                    }`}
-                  >
-                    {action.icon || <RiAddLine size={16} />}
-                    <span>{action.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            {/* Botones de Acción — Empujados a la derecha, pero saltan abajo si es necesario */}
+            <div className="flex items-center gap-2 ml-auto shrink-0">
+              {actions.map((action, index) => (
+                <button
+                  key={index}
+                  onClick={action.onClick}
+                  className={`flex items-center justify-center gap-2 px-3 lg:px-4 py-2 rounded-xl font-semibold transition-all text-xs lg:text-sm active:scale-95 whitespace-nowrap ${
+                    action.className ||
+                    "bg-blue-600 text-white hover:bg-blue-700"
+                  }`}
+                >
+                  {action.icon || <RiAddLine size={16} />}
+                  <span>{action.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Mobile layout: stacked rows */}
-          <div className="flex flex-col gap-2 md:hidden">
-            {/* Row 1: Search full width */}
+          {/* Mobile layout: Totalmente apilado con anchos completos */}
+          <div className="flex flex-col gap-3 md:hidden">
+            {/* Search full width */}
             <div className="relative w-full">
               <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
               <input
@@ -164,41 +165,37 @@ export function DataTable<T, F extends Record<string, any>>({
                 placeholder={searchLabel}
                 value={searchTerm}
                 onChange={(e) => handleSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm text-gray-700 placeholder-gray-400"
+                className="w-full pl-9 pr-3 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm text-gray-700"
               />
             </div>
 
-            {/* Row 2: Filters + Clear */}
-            {(filterComponent || onResetFilters) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {filterComponent && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {filterComponent}
-                  </div>
-                )}
+            {/* Filters Row */}
+            {filterComponent && (
+              <div className="flex flex-wrap items-center gap-2 w-full">
+                <div className="flex-1 min-w-[120px]">
+                  {filterComponent}
+                </div>
                 {onResetFilters && (
                   <button
                     onClick={onResetFilters}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-red-600 hover:bg-red-50 border border-gray-200 hover:border-red-100 transition-all active:scale-95 whitespace-nowrap"
+                    className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-500 bg-gray-100 border border-gray-200 active:scale-95"
                   >
                     <RiFilterOffLine size={14} />
-                    Limpiar
                   </button>
                 )}
               </div>
             )}
 
-            {/* Row 3: Action buttons */}
+            {/* Actions Row: Dos columnas o una sola dependiendo del espacio */}
             {actions.length > 0 && (
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="grid grid-cols-2 gap-2 w-full">
                 {actions.map((action, index) => (
                   <button
                     key={index}
                     onClick={action.onClick}
-                    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all text-sm active:scale-95 whitespace-nowrap ${
-                      action.className ||
-                      "bg-blue-600 text-white hover:bg-blue-700"
-                    }`}
+                    className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all text-xs active:scale-95 ${
+                      action.className || "bg-blue-600 text-white"
+                    } ${actions.length === 1 ? 'col-span-2' : ''}`}
                   >
                     {action.icon || <RiAddLine size={16} />}
                     <span>{action.label}</span>
@@ -208,7 +205,6 @@ export function DataTable<T, F extends Record<string, any>>({
             )}
           </div>
         </div>
-
         {/* --- TABLA / CARDS --- */}
         <div className="w-full">
           {/* Desktop */}

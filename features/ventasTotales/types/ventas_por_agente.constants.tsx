@@ -1,26 +1,50 @@
 import { FilterConfig } from "@/components/shared/dataTable/FilterGeneral";
 
 export interface AgentStat {
-  id: string; // Will use name_agent as id for key purposes if id is not present
-  name: string; // name_agent
+  id: string; 
+  name: string; 
   categories_count: number;
-  total_sales: number; // Sum of categories total
-  // Details for expansion
-  categories: { name: string; amount: number }[]; // category -> name, total -> amount
-  products: { name: string; amount: number }[]; // Keeping this for compatibility, though API might not return it yet
+  total_sales: number; 
+  categories: { name: string; amount: number }[]; 
+  products: { name: string; amount: number }[]; 
 }
 
 export const COLUMNS_AGENT_STATS = [
   { header: "NOMBRE DEL AGENTE", key: "name" },
-  { header: "POR CATEGORIAS", key: "categories_count" },
+  { 
+    header: "POR CATEGORIAS", 
+    key: "categories_count",
+    render: (item: AgentStat) => (
+      <span className="text-gray-600 font-medium">
+        {item.categories_count} Categorías
+      </span>
+    )
+  },
   {
     header: "VENTAS TOTALES",
     key: "total_sales",
     render: (item: AgentStat) => (
-      <span className="font-bold">
+      <span className="font-bold text-blue-600">
         {item.total_sales.toLocaleString("en-US", { minimumFractionDigits: 2 })}{" "}
         BsS
       </span>
     ),
+  },
+];
+
+// Configuración de filtros replicada de Órdenes pero para Estadísticas de Agente
+export const FILTER_CONFIG: FilterConfig[] = [
+  {
+    key: "id_group",
+    label: "Grupos",
+    type: "select",
+    endpoint: "/admin/PharmacyGroup/groupsPharmacy",
+    optionKey: "name_group",
+    valueKey: "id",
+  },
+  {
+    key: "date", // Este debe coincidir con la lógica de tu página para filtrar
+    label: "Rango de Fecha",
+    type: "date-range",
   },
 ];

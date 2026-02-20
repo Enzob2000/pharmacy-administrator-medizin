@@ -6,7 +6,6 @@ import DashboardLayout from "@/components/ui/layout/layout";
 import {
   columns,
   Agente,
-  FILTER_CONFIG,
 } from "@/features/agentes/types/agentes.constans";
 import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { CrearAgenteModal } from "@/features/agentes/components/CrearAgenteModal";
@@ -115,7 +114,6 @@ export default function AgentesPage() {
           onDelete={handleDelete}
           filterComponent={
             <FilterGeneral
-              config={FILTER_CONFIG}
               onFilterChange={handleFilterChange}
               onResetRef={(fn) => {
                 resetFiltersRef.current = fn;
@@ -123,7 +121,7 @@ export default function AgentesPage() {
             />
           }
           externalFilters={filters}
-          onResetFilters={() => resetFiltersRef.current?.()}
+          // onResetFilters={() => resetFiltersRef.current?.()}
           emptyTitle="No se encontraron agentes"
           emptyDescription="Intenta ajustar los filtros o añade un nuevo agente"
           actions={[

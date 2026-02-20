@@ -20,7 +20,7 @@ const getNestedValue = (obj: any, path: string) => {
 };
 
 interface FilterGeneralProps<T> {
-  config: FilterConfig[];
+  config?: FilterConfig[];
   data?: T[];
   onFilterChange: (filters: Record<string, any>) => void;
   className?: string;
@@ -112,7 +112,7 @@ export function FilterGeneral<T>({
 
   return (
     <FilterContainer onReset={handleReset} className={className}>
-      {config.map((field) => {
+      {config?.map((field) => {
         if (field.type === "select") {
           // Si hay endpoint, procesamos la carga
           if (field.endpoint) {

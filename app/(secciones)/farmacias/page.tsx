@@ -6,10 +6,8 @@ import DashboardLayout from "@/components/ui/layout/layout";
 import {
   columns,
   Farmacia,
-  FILTER_CONFIG,
 } from "@/features/farmacias/types/farmacias.constants";
 import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
-import { CrearFarmaciaModal } from "@/features/farmacias/components/CrearFarmaciaModal";
 import { VerFarmaciaModal } from "@/features/farmacias/components/VerFarmaciaModal";
 import { useApiQuery } from "@/hooks/useApi";
 import { RiRestartLine } from "react-icons/ri";
@@ -17,8 +15,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import { DeleteConfirmDialog } from "@/components/shared/modals/DeleteConfirmDialog";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
+import { useAuthStore } from "@/store/useAuthStore";
 
 export default function FarmaciasPage() {
+  const { profile } = useAuthStore();
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({});
   const [isAddingPharmacy, setIsAddingPharmacy] = useState(false);
@@ -37,9 +37,11 @@ export default function FarmaciasPage() {
     name: string;
   }>({ show: false, id: null, name: "" });
 
+    const groupId = useAuthStore((state) => state.profile?.id_group);
+  
   const { data, isLoading, error, refetch } = useApiQuery<Farmacia[]>(
-    ["farmacias"],
-    "/admin/Pharmacy/searchpharmacy",
+    ["farmacias", groupId],
+      `/admin/Pharmacy/searchpharmacyforgroup/${groupId}`,
   );
 
   const { mutate: deletePharmacy, isPending: isDeleting } = useMutation({
@@ -91,15 +93,14 @@ export default function FarmaciasPage() {
           onDelete={handleDelete}
           filterComponent={
             <FilterGeneral
-              config={FILTER_CONFIG}
               onFilterChange={handleFilterChange}
-              onResetRef={(fn) => {
-                resetFiltersRef.current = fn;
-              }}
+              // onResetRef={(fn) => {
+              //   resetFiltersRef.current = fn;
+              // }}
             />
           }
           externalFilters={filters}
-          onResetFilters={() => resetFiltersRef.current?.()}
+          // onResetFilters={() => resetFiltersRef.current?.()}
           emptyTitle="No se encontraron farmacias"
           emptyDescription="Intenta ajustar los filtros o añade una nueva farmacia"
           actions={[
@@ -109,16 +110,7 @@ export default function FarmaciasPage() {
               onClick: () => refetch(),
               className: "bg-emerald-500 text-white hover:bg-emerald-600",
             },
-            {
-              label: "Añadir Farmacia",
-              onClick: () => setIsAddingPharmacy(true),
-            },
           ]}
-        />
-
-        <CrearFarmaciaModal
-          isOpen={isAddingPharmacy}
-          onClose={() => setIsAddingPharmacy(false)}
         />
 
         <VerFarmaciaModal

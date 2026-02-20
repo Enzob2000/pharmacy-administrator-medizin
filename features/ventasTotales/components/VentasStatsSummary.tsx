@@ -51,7 +51,7 @@ export function VentasStatsSummary({
   const iconSize = 28;
 
   return (
-    <div className="flex flex-wrap gap-6 mb-10">
+    <div className="flex w-fit ap-6 mb-10">
       <StatItem
         label="Ventas Totales"
         value={`${(totalSales || 0).toLocaleString("en-US", {
@@ -61,7 +61,7 @@ export function VentasStatsSummary({
         icon={<HiOutlineCurrencyDollar size={iconSize} />}
         color="bg-blue-600"
       />
-      <StatItem
+      {/* <StatItem
         label="Comisión"
         value="12,000 BsS"
         icon={<HiOutlineReceiptTax size={iconSize} />}
@@ -72,7 +72,7 @@ export function VentasStatsSummary({
         value="40,000 BsS"
         icon={<HiOutlineTrendingUp size={iconSize} />}
         color="bg-emerald-600"
-      />
+      /> */}
     </div>
   );
 }

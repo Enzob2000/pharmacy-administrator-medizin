@@ -7,6 +7,7 @@ import {
   RiBankLine,
   RiSmartphoneLine,
 } from "react-icons/ri";
+import { useAuthStore } from "@/store/useAuthStore";
 
 export function VerFarmaciaModal({
   isOpen,
@@ -18,6 +19,8 @@ export function VerFarmaciaModal({
   data: any;
 }) {
   if (!isOpen || !data) return null;
+
+  const { profile } = useAuthStore();
 
   const getPaymentAccount = () => {
     if (
@@ -66,7 +69,7 @@ export function VerFarmaciaModal({
                 <InfoItem label="RIF" value={data.rif} />
                 <InfoItem
                   label="Grupo"
-                  value={data.name_group || data.id_group}
+                  value={profile?.name_group}
                 />
                 <InfoItem label="Código Sanitario" value={data.health_code} />
                 <InfoItem label="MPPS" value={data.mpps} />

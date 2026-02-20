@@ -32,13 +32,3 @@ export const columns = [
   }
 ];
 
-export const FILTER_CONFIG = [
-  {
-    key: "groupId", 
-    label: "Grupos",
-    type: "select" as const,
-    endpoint: "/admin/PharmacyGroup/groupsPharmacy",
-    optionKey: "name_group",
-    valueKey: "id",
-  },
-];
