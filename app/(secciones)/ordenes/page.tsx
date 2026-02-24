@@ -27,7 +27,7 @@ export default function OrdenesPage() {
     "/admin/Orders/SearchOrders",
   );
 
-  console.log(JSON.stringify(data, null, 2));
+  // console.log(JSON.stringify(data, null, 2));
 
   // --- Estado de Filtros Genericos ---
   const [filters, setFilters] = useState({});

@@ -140,9 +140,14 @@ export default function ReporteGruposPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
             title="Total de ventas"
-            value={`$${stats.totalSales.toLocaleString("de-DE", { minimumFractionDigits: 2 })} USD`}
+            value={`$${stats.totalSales.toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+            })} USD`}
             trend={{
-              value: `${(stats.totalSales * stats.currentRate).toLocaleString("de-DE", { minimumFractionDigits: 2 })} BS`,
+              value: `${(stats.totalSales * stats.currentRate).toLocaleString(
+                "es-VE",
+                { minimumFractionDigits: 2, useGrouping: false },
+              )} BS`,
               label: "Monto total",
               type: "up",
             }}
@@ -158,9 +163,14 @@ export default function ReporteGruposPage() {
           />
           <StatCard
             title="Total de Ventas Semanal"
-            value={`$${stats.weeklySales.toLocaleString("de-DE", { minimumFractionDigits: 2 })} USD`}
+            value={`$${stats.weeklySales.toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+            })} USD`}
             trend={{
-              value: `${(stats.weeklySales * stats.currentRate).toLocaleString("de-DE", { minimumFractionDigits: 2 })} BS`,
+              value: `${(stats.weeklySales * stats.currentRate).toLocaleString(
+                "es-VE",
+                { minimumFractionDigits: 2, useGrouping: false },
+              )} BS`,
               label: "Últ. 7 días",
               type: "up",
             }}

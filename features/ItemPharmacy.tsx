@@ -43,10 +43,11 @@ export default function FeaturedPharmacies({
                 </h3>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-blue-500">
-                    {pharmacy.total_orders.toLocaleString("de-DE", {
+                    $
+                    {pharmacy.total_orders.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}{" "}
-                    BS
+                    USD
                   </span>
                   <span className="text-[10px] text-gray-400 font-medium">
                     •{" "}

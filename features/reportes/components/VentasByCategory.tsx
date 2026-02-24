@@ -56,10 +56,11 @@ export function VentasByCategory({
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="text-[10px] font-bold text-gray-400">
+                    $
                     {cat.amount.toLocaleString("de-DE", {
                       minimumFractionDigits: 2,
                     })}{" "}
-                    BS
+                    USD
                   </span>
                   <span className="font-black text-gray-700">
                     {cat.value.toFixed(2)}%

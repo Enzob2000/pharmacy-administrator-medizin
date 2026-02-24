@@ -145,14 +145,15 @@ export const COLUMNS = [
     key: "totalreal",
     render: (item: Ordenes) => (
       <div className="flex flex-col text-right">
-        <span className="font-bold text-gray-900 leading-none">
-          {((item.totalreal || 0) * (item.rate || 1)).toLocaleString("de-DE", {
+        <span className="font-bold text-blue-600 text-lg leading-none">
+          ${item.totalreal.toFixed(2)} USD
+        </span>
+        <span className="text-[10px] text-gray-400 font-bold mt-1">
+          {((item.totalreal || 0) * (item.rate || 1)).toLocaleString("es-VE", {
             minimumFractionDigits: 2,
+            useGrouping: false,
           })}{" "}
           BS
-        </span>
-        <span className="text-[10px] text-blue-500 font-bold mt-1">
-          ${item.totalreal.toFixed(2)} USD
         </span>
       </div>
     ),

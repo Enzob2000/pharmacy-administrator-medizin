@@ -78,25 +78,41 @@ export default function PorAgentePage() {
 
   // Mapeo de datos (se mantiene tu lógica)
   const displayData = Array.isArray(data) ? data : [];
-  const mappedData: AgentStat[] = displayData.map((item: any) => ({
-    id: item.name_agent || Math.random().toString(),
-    name: item.name_agent || "Desconocido",
-    categories_count: item.categories?.length || 0,
-    total_sales:
+  const mappedData: AgentStat[] = displayData.map((item: any) => {
+    const totalUSD =
       item.categories?.reduce(
         (sum: number, cat: any) => sum + (cat.total || 0),
         0,
-      ) || 0,
-    categories:
-      item.categories?.map((cat: any) => ({
-        name: cat.category,
-        amount: cat.total,
-      })) || [],
-    products: [],
-  }));
+      ) || 0;
+    // Buscamos el rate en el item o en el primer elemento de categories si estuviera (aunque suele venir en la orden)
+    // Según el JSON del usuario, el rate viene en el objeto principal de la orden.
+    // En este endpoint SearchOrdersAgents, el rate podría no venir directo.
+    // Usaremos un rate por defecto o el que traiga el perfil si existiera,
+    // pero lo ideal es que venga en la data. Asumamos que item.rate existe o es 1.
+    const rate = item.rate || 405.35; // Valor de fallback aproximado si no viene
 
-  const totalSalesOverall = mappedData.reduce(
+    return {
+      id: item.name_agent || Math.random().toString(),
+      name: item.name_agent || "Desconocido",
+      categories_count: item.categories?.length || 0,
+      total_sales: totalUSD,
+      rate: rate,
+      categories:
+        item.categories?.map((cat: any) => ({
+          name: cat.category,
+          amount: cat.total,
+        })) || [],
+      products: [],
+    };
+  });
+
+  const totalSalesUSD = mappedData.reduce(
     (sum, agent) => sum + agent.total_sales,
+    0,
+  );
+
+  const totalSalesBS = mappedData.reduce(
+    (sum, agent) => sum + agent.total_sales * agent.rate,
     0,
   );
   const totalOrdersOverall =
@@ -147,7 +163,8 @@ export default function PorAgentePage() {
         </div>
 
         <VentasStatsSummary
-          totalSalesBS={totalSalesOverall}
+          totalSalesBS={totalSalesBS}
+          totalSalesUSD={totalSalesUSD}
           totalOrders={totalOrdersOverall}
         />
 

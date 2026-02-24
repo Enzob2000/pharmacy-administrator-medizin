@@ -71,11 +71,12 @@ export function VentasStatsSummary({
     <div className="flex w-fit gap-6 mb-10">
       <StatItem
         label="Ventas Totales"
-        value={`$${(totalSalesUSD || 0).toLocaleString("de-DE", {
+        value={`$${(totalSalesUSD || 0).toLocaleString("en-US", {
           minimumFractionDigits: 2,
         })} USD`}
-        secondaryValue={`${(totalSalesBS || 0).toLocaleString("de-DE", {
+        secondaryValue={`${(totalSalesBS || 0).toLocaleString("es-VE", {
           minimumFractionDigits: 2,
+          useGrouping: false,
         })} BS`}
         count={totalOrders}
         icon={<HiOutlineCurrencyDollar size={iconSize} />}
