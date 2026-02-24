@@ -25,6 +25,12 @@ export default function OrdenesPage() {
   const { data, isLoading, error, refetch } = useApiQuery<Ordenes[]>(
     ["ordenes", profile?.id_group],
     "/admin/Orders/SearchOrders",
+    {
+      method: "GET",
+      params: {
+        id_group: profile?.id_group,
+      },
+    },
   );
 
   // console.log(JSON.stringify(data, null, 2));
