@@ -56,18 +56,22 @@ export function OrdenesDetailModal({
         <div className="p-6 md:p-8 overflow-y-auto overflow-x-hidden">
           <div className="flex flex-col lg:flex-row gap-8">
             <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8 h-fit">
-              <DetailItem label="Cédula" value={order.clientId} />
-              <DetailItem
-                label="Cliente"
-                value={`${order.clientName} ${order.clientLastName}`}
-              />
+              <DetailItem label="Cédula" value={order.client.documento} />
+              <DetailItem label="Cliente" value={order.client.name} />
               <DetailItem label="Dirección" value={order.address} />
-              <DetailItem label="Género" value={order.gender} />
+              <DetailItem
+                label="Género"
+                value={order.gender === "Male" ? "Masculino" : "Femenino"}
+              />
               <div className="md:col-span-1">
-                <DetailItem label="Número de la orden" value={order.idOrder} />
+                <DetailItem
+                  label="Número de la orden"
+                  value={order.facturacion?.resp?.numerointerno || "N/A"}
+                />
               </div>
+              <DetailItem label="ID de Rastreo" value={order.id} />
               <DetailItem label="Tipo" value={order.saleType} />
-              <DetailItem label="Agente" value={order.nameAgent} />
+              <DetailItem label="Agente" value={order.client.name} />
               <DetailItem
                 label="Fecha y hora"
                 value={new Date(order.date).toLocaleString()}
@@ -80,11 +84,11 @@ export function OrdenesDetailModal({
               />
               <DetailItem
                 label="Total Sistema"
-                value={`${order.totalsystem.toFixed(2)} USD`}
+                value={`${order.totalsystem.toFixed(2)} USD / ${(order.totalsystem * order.rate).toLocaleString("de-DE", { minimumFractionDigits: 2 })} BS`}
               />
               <DetailItem
                 label="Total Real"
-                value={`${order.totalreal.toFixed(2)} USD`}
+                value={`${order.totalreal.toFixed(2)} USD / ${(order.totalreal * order.rate).toLocaleString("de-DE", { minimumFractionDigits: 2 })} BS`}
               />
               <DetailItem
                 label="Controlado"
@@ -132,9 +136,17 @@ export function OrdenesDetailModal({
                           {med.dosage} - {med.brand}
                         </span>
                       </div>
-                      <span className="text-sm font-medium text-gray-800 text-right pr-2">
-                        ${med.price.toFixed(2)}
-                      </span>
+                      <div className="flex flex-col text-right">
+                        <span className="text-sm font-bold text-gray-800 leading-none">
+                          {(med.price * order.rate).toLocaleString("de-DE", {
+                            minimumFractionDigits: 2,
+                          })}{" "}
+                          BS
+                        </span>
+                        <span className="text-[10px] text-blue-500 font-bold mt-1">
+                          ${med.price.toFixed(2)} USD
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>

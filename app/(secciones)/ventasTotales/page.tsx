@@ -1,69 +1,185 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import {
   COLUMNS,
   FILTER_CONFIG,
+  VentasTotales,
 } from "@/features/ventasTotales/types/ventasTotales.constans";
 import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { useApiQuery } from "@/hooks/useApi";
 import { VentasStatsSummary } from "@/features/ventasTotales/components/VentasStatsSummary";
 import { VentasDetalleExpandido } from "@/features/ventasTotales/components/VentasDetalleExpandido";
-import { RiFilter3Line } from "react-icons/ri";
-import { Ordenes } from "@/features/ordenes/types/ordenes.constants";
+import { RiFilter3Line, RiRestartLine } from "react-icons/ri";
+import { HiOutlineFilter, HiOutlineRefresh } from "react-icons/hi";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useVentasStore } from "@/store/useVentasStore";
 
 export default function VentasTotalesPage() {
-  const handleEdit = (item: any) => console.log("Editando:", item.id);
-  const handleDelete = (item: any) => confirm(`¿Eliminar ${item.id}?`);
+  const { profile } = useAuthStore();
+  const { ventasGlobales, setVentasGlobales } = useVentasStore();
+  const resetFiltersRef = useRef<(() => void) | null>(null);
 
-  const [selectedOrder, setSelectedOrder] = useState<Ordenes | null>(null);
+  // 1. Estados: uno para lo que el usuario mueve y otro para lo que se envía a la API
+  const [tempFilters, setTempFilters] = useState<any>({});
+  const [appliedFilters, setAppliedFilters] = useState<any>({
+    date: { start: "", end: "" },
+    id_group: profile?.id_group,
+  });
 
-  const { data, isLoading, error, refetch } = useApiQuery<Ordenes[]>(
-    ["ordenes"],
-    "/admin/null",
+  // Sincronizar grupo inicial cuando cargue el perfil
+  useEffect(() => {
+    if (profile?.id_group && !appliedFilters.id_group) {
+      setAppliedFilters((prev: any) => ({
+        ...prev,
+        id_group: profile.id_group,
+      }));
+    }
+  }, [profile?.id_group]);
+
+  // 2. Query usando POST /admin/Orders/SearchOrdersPharmacy
+  const { data, isLoading, error } = useApiQuery<VentasTotales[]>(
+    ["ventasTotales", profile?.id_group],
+    "/admin/Orders/SearchOrdersPharmacy",
+    {
+      method: "POST",
+      body: {
+        id_group: profile?.id_group,
+      },
+      enabled: !!profile?.id_group,
+    },
   );
 
-  // --- Estado de Filtros Genericos ---
-  const [filters, setFilters] = useState({});
+  // 3. Query adicional para obtener el rate actual de las órdenes
+  const { data: rawOrders = [] } = useApiQuery<any[]>(
+    ["ordenes-rate", profile?.id_group],
+    "/admin/Orders/SearchOrders",
+    {
+      params: { id_group: profile?.id_group },
+      enabled: !!profile?.id_group,
+    },
+  );
 
-  const handleFilterChange = useCallback((newFilters: any) => {
-    setFilters((prev) => {
-      if (JSON.stringify(prev) === JSON.stringify(newFilters)) {
-        return prev;
-      }
-      return newFilters;
-    });
+  const currentRate = useMemo(() => {
+    return rawOrders.find((o) => o.rate)?.rate || 1;
+  }, [rawOrders]);
+
+  useEffect(() => {
+    if (data && profile?.id_group) {
+      // Filtrar por ID de grupo si la API devuelve más de lo solicitado
+      const filtradas = data.filter(
+        (venta: any) =>
+          (venta.idGroup || venta.id_group || "") === profile.id_group ||
+          !venta.idGroup,
+      );
+      setVentasGlobales(data); // El usuario dice que recibe la data así, la tomamos directamente si viene filtrada del backend
+      console.log("Ventas recibidas:", data.length);
+    }
+  }, [data, profile?.id_group, setVentasGlobales]);
+
+  // Console log para verificar que el envío y la respuesta coincidan
+  console.log(
+    "Enviando ID:",
+    profile?.id_group,
+    "Rate detectado:",
+    currentRate,
+  );
+
+  // 3. Handlers de filtrado
+  const handleTempFilterChange = useCallback((newFilters: any) => {
+    setTempFilters(newFilters);
   }, []);
 
-  // Datos mock para demostración de categorías y productos
-  const mockCategories = [
-    { name: "Farmacia y salud", amount: 12450.5 },
-    { name: "Belleza", amount: 8900.2 },
-    { name: "Cuidado personal", amount: 4500.0 },
-  ];
+  const handleApplyFilters = () => {
+    setAppliedFilters(tempFilters);
+  };
 
-  const mockProducts = [
-    { name: "Atamel 500mg", amount: 5600.0 },
-    { name: "Ibuprofeno 400mg", amount: 3400.0 },
-    { name: "Vitamina C", amount: 1200.0 },
-  ];
+  const handleReset = () => {
+    resetFiltersRef.current?.();
+    const initial = { date: { start: "", end: "" }, type_sale: "" };
+    setTempFilters(initial);
+    setAppliedFilters({ ...initial, id_group: profile?.id_group });
+  };
+
+  const displayData = ventasGlobales;
+
+  // Totales calculados (total_orders es monto en USD según el ejemplo del usuario)
+  const totalSalesUSD = displayData.reduce(
+    (sum, item) => sum + (item.total_orders || 0),
+    0,
+  );
+  const totalSalesBS = totalSalesUSD * currentRate;
+
+  const totalOrdersCount = displayData.reduce(
+    (sum, item) =>
+      sum +
+      (item.categories?.reduce((catSum, cat) => catSum + cat.count, 0) || 0),
+    0,
+  );
+
+  const dynamicColumns = useMemo(
+    () => [
+      { header: "Nombre de la Farmacia", key: "name_pharmacy" },
+      {
+        header: "Por Categorías",
+        key: "categories",
+        render: (item: VentasTotales) => (
+          <span className="text-gray-600 font-medium">
+            {item.categories?.length || 0}
+          </span>
+        ),
+      },
+      {
+        header: "Ventas Totales",
+        key: "total_orders",
+        render: (item: VentasTotales) => (
+          <div className="flex flex-col">
+            <span className="font-bold text-blue-600 leading-none">
+              ${(item.total_orders || 0).toFixed(2)} USD
+            </span>
+            <span className="text-[10px] text-gray-400 font-bold mt-1">
+              (
+              {((item.total_orders || 0) * currentRate).toLocaleString(
+                "de-DE",
+                {
+                  minimumFractionDigits: 2,
+                },
+              )}{" "}
+              BS)
+            </span>
+          </div>
+        ),
+      },
+    ],
+    [currentRate],
+  );
 
   return (
     <DashboardLayout>
       <div className="p-4 md:p-10 flex flex-col gap-6 bg-[#f8fafc]">
         <header className="flex flex-col gap-1">
           <h1 className="text-3xl font-black text-slate-800 tracking-tight">
-            Estadisticas y Ventas
+            Estadísticas y Ventas
           </h1>
           <p className="text-sm font-bold text-gray-400">
             Monitorea el rendimiento de tus farmacias en tiempo real
           </p>
         </header>
 
-        <VentasStatsSummary />
+        {/* Resumen General */}
+        <VentasStatsSummary
+          totalSalesBS={totalSalesBS}
+          totalSalesUSD={totalSalesUSD}
+          totalOrders={totalOrdersCount}
+        />
+        <div className="text-[10px] font-bold text-gray-400 -mt-4 px-4">
+          Tasa detectada:{" "}
+          <span className="text-blue-600">{currentRate.toFixed(2)} BS/USD</span>
+        </div>
 
-        <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 mb-6">
+        {/* Sección de Filtros */}
+        <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
               <RiFilter3Line size={20} />
@@ -72,52 +188,97 @@ export default function VentasTotalesPage() {
               Filtros Avanzados
             </h2>
           </div>
-          <FilterGeneral
-            config={[
-              { key: "start_date", label: "Fecha inicio", type: "date" },
-              { key: "end_date", label: "Fecha fin", type: "date" },
-              {
-                key: "sale_type",
-                label: "Tipo de venta",
-                type: "select",
-                options: [
-                  { label: "Todas", value: "" },
-                  { label: "Delivery", value: "delivery" },
-                  { label: "Pickup", value: "pickup" },
-                ],
-              },
-              {
-                key: "order_status",
-                label: "Estatus de orden",
-                type: "select",
-                options: [
-                  { label: "Todas", value: "" },
-                  { label: "Pagadas", value: "paid" },
-                  { label: "Pendientes", value: "pending" },
-                  { label: "Canceladas", value: "cancelled" },
-                ],
-              },
-            ]}
-            onFilterChange={handleFilterChange}
-          />
+
+          <div className="flex flex-wrap items-end gap-4">
+            <FilterGeneral
+              config={FILTER_CONFIG}
+              onFilterChange={handleTempFilterChange}
+              onResetRef={(fn) => {
+                resetFiltersRef.current = fn;
+              }}
+            />
+
+            <div className="flex gap-3 mb-1">
+              <button
+                onClick={handleApplyFilters}
+                className="flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 font-bold rounded-xl text-sm px-6 py-2.5 transition-all shadow-md active:scale-95"
+              >
+                <HiOutlineFilter className="text-lg" />
+                Filtrar
+              </button>
+              <button
+                onClick={handleReset}
+                className="flex items-center gap-2 text-red-500 bg-white border border-red-100 hover:bg-red-50 font-bold rounded-xl text-sm px-6 py-2.5 transition-all active:scale-95"
+              >
+                <HiOutlineRefresh className="text-lg" />
+                Limpiar
+              </button>
+            </div>
+          </div>
         </div>
 
-        <DataTable
-          data={data || []}
-          loading={isLoading}
-          error={error}
-          columns={COLUMNS}
-          itemsPerPage={10}
-          onView={(item) => console.log("Ver", item)}
-          expandableRowRender={(item) => (
-            <VentasDetalleExpandido
-              categories={mockCategories}
-              products={mockProducts}
-            />
-          )}
-          emptyTitle="No se encontraron datos de ventas"
-          emptyDescription="Prueba ajustando el rango de fechas o los filtros seleccionados"
-        />
+        <div className="mt-4">
+          <h2 className="text-xl font-bold text-gray-800 mb-6 px-1">
+            Detalle por Farmacia
+          </h2>
+          <DataTable
+            data={displayData}
+            loading={isLoading}
+            error={error}
+            columns={dynamicColumns}
+            itemsPerPage={10}
+            // onView={(item) => console.log("Ver", item)}
+            expandableRowRender={(item: VentasTotales) => (
+              <div className="p-6 bg-gray-50/50 rounded-2xl mx-4 mb-4 border-l-4 border-blue-500">
+                <h4 className="text-sm font-bold text-gray-800 mb-4 uppercase tracking-wider">
+                  Desglose por Categorías
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {item.categories?.map((cat, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center"
+                    >
+                      <div className="flex flex-col">
+                        <span className="text-[10px] font-black text-blue-500 uppercase tracking-tighter">
+                          Categoría
+                        </span>
+                        <span className="text-sm font-bold text-gray-700">
+                          {cat.category}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] font-black text-gray-400 block uppercase">
+                          Ventas
+                        </span>
+                        <span className="text-sm font-black text-gray-800">
+                          ${cat.total.toFixed(2)} USD
+                        </span>
+                        <span className="text-[10px] text-blue-500 font-bold block">
+                          (
+                          {(cat.total * currentRate).toLocaleString("de-DE", {
+                            minimumFractionDigits: 2,
+                          })}{" "}
+                          BS)
+                        </span>
+                        <span className="text-[10px] text-gray-400 block">
+                          {cat.count} órdenes
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {(!item.categories || item.categories.length === 0) && (
+                  <p className="text-xs text-gray-400 italic">
+                    No hay categorías registradas para esta farmacia.
+                  </p>
+                )}
+              </div>
+            )}
+            emptyTitle="No se encontraron datos de ventas"
+            emptyDescription="Prueba ajustando el rango de fechas"
+          />
+        </div>
       </div>
     </DashboardLayout>
   );

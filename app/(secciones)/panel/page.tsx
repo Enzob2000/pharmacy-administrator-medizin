@@ -9,41 +9,119 @@ import {
   HiOutlineXCircle,
 } from "react-icons/hi";
 import { useApiQuery } from "@/hooks/useApi";
-import {
-  COLUMNS_CONFIG,
-  GrupoReporte,
-} from "@/features/reportes/types/reportes.constants";
-import { Ordenes } from "@/features/ordenes/types/ordenes.constants";
-import { getNestedValue } from "@/components/shared/dataTable/useDataTable";
 import ItemPharmacy from "@/features/ItemPharmacy";
 import { VentasByCategory } from "@/features/reportes/components/VentasByCategory";
+import { useAuthStore } from "@/store/useAuthStore";
+import {
+  VentasTotales,
+  CategoryStat,
+} from "@/features/ventasTotales/types/ventasTotales.constans";
+import { Ordenes } from "@/features/ordenes/types/ordenes.constants";
 
 export default function ReporteGruposPage() {
-  const [filters] = useState<Record<string, any>>({});
+  const { profile } = useAuthStore();
 
-  const { data: orders = [] } = useApiQuery<Ordenes[]>(
-    ["ordenes-reportes"],
+  // 1. Query para obtener todas las órdenes (usando el formato solicitado por el usuario)
+  const { data: rawOrders = [], isLoading } = useApiQuery<Ordenes[]>(
+    ["ordenes", profile?.id_group],
     "/admin/Orders/SearchOrders",
   );
 
+  // 2. Cálculos de Estadísticas Reales con MANIPULACIÓN manual
   const stats = useMemo(() => {
-    const todayStr = new Date().toISOString().split("T")[0];
-
-    return orders.reduce(
-      (acc, order) => {
-        const orderDate = new Date(order.date).toISOString().split("T")[0];
-        return {
-          total: acc.total + (order.totalreal || 0),
-          count: acc.count + 1,
-          today:
-            orderDate === todayStr
-              ? acc.today + (order.totalreal || 0)
-              : acc.today,
-        };
-      },
-      { total: 0, count: 0, today: 0 },
+    // Filtrar por ID de grupo del perfil (Soporte estricto para idGroup e id_group)
+    const orders = rawOrders.filter(
+      (o: any) =>
+        o.idGroup === profile?.id_group || o.id_group === profile?.id_group,
     );
-  }, [orders]);
+
+    console.log(
+      "Panel - Filtrando para grupo:",
+      profile?.id_group,
+      "| Ordenes encontradas:",
+      orders.length,
+    );
+
+    let totalSales = 0;
+    const totalOrders = orders.length;
+    let weeklySales = 0;
+
+    const now = new Date();
+    const oneWeekAgo = new Date();
+    oneWeekAgo.setDate(now.getDate() - 7);
+
+    const categoryTotals: Record<string, { total: number; count: number }> = {};
+    const pharmacyTotals: Record<
+      string,
+      { name: string; count: number; total: number }
+    > = {};
+
+    orders.forEach((order) => {
+      const orderAmount = order.totalreal || 0;
+      totalSales += orderAmount;
+
+      // Cálculo semanal (ventas de los últimos 7 días)
+      const orderDate = new Date(order.date);
+      if (orderDate >= oneWeekAgo) {
+        weeklySales += orderAmount;
+      }
+
+      // Procesar medicamentos para obtener categorías reales
+      order.medications?.forEach((med) => {
+        const catName = med.category || "General";
+        if (!categoryTotals[catName]) {
+          categoryTotals[catName] = { total: 0, count: 0 };
+        }
+        // Calculamos el total por categoría sumando el aporte de cada medicamento
+        const medContrib = (med.price || 0) * (med.quantity || 1);
+        categoryTotals[catName].total += medContrib;
+        categoryTotals[catName].count += 1;
+      });
+
+      // Farmacias con más órdenes
+      const phKey = order.idPharmacy || order.pharmacy || "Desconocida";
+      if (!pharmacyTotals[phKey]) {
+        pharmacyTotals[phKey] = {
+          name: order.pharmacy || "Farmacia",
+          count: 0,
+          total: 0,
+        };
+      }
+      pharmacyTotals[phKey].count += 1;
+      pharmacyTotals[phKey].total += orderAmount;
+    });
+
+    // Formatear categorías para el gráfico dinámico
+    const formattedCategories = Object.entries(categoryTotals)
+      .map(([name, data]) => ({
+        name,
+        value: totalSales > 0 ? (data.total / totalSales) * 100 : 0,
+        amount: data.total,
+      }))
+      .sort((a, b) => b.amount - a.amount);
+
+    // Farmacias destacadas ordenadas por volumen de órdenes
+    const highlightedPharmacies: VentasTotales[] = Object.values(pharmacyTotals)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5)
+      .map((ph) => ({
+        name_pharmacy: ph.name,
+        total_orders: ph.total,
+        categories: [],
+      }));
+
+    // Obtener el rate más reciente o usar 1
+    const currentRate = orders.find((o: any) => o.rate)?.rate || 1;
+
+    return {
+      totalSales,
+      totalOrders,
+      weeklySales,
+      formattedCategories,
+      highlightedPharmacies,
+      currentRate,
+    };
+  }, [rawOrders, profile?.id_group]);
 
   return (
     <DashboardLayout>
@@ -53,43 +131,58 @@ export default function ReporteGruposPage() {
             <h1 className="text-3xl font-black text-slate-800 tracking-tight">
               Panel de Control Administrativo
             </h1>
+            <p className="text-sm font-bold text-gray-400">
+              Datos procesados del grupo {profile?.name_group || "asignado"}
+            </p>
           </div>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
             title="Total de ventas"
-            value="89,000 BsS"
-            trend={{ value: "8.5%", label: "Último mes", type: "up" }}
+            value={`$${stats.totalSales.toLocaleString("de-DE", { minimumFractionDigits: 2 })} USD`}
+            trend={{
+              value: `${(stats.totalSales * stats.currentRate).toLocaleString("de-DE", { minimumFractionDigits: 2 })} BS`,
+              label: "Monto total",
+              type: "up",
+            }}
             variant="blue"
             icon={<HiOutlineTrendingUp size={28} />}
           />
           <StatCard
             title="Total de Ordenes"
-            value="10293"
-            trend={{ value: "3.5%", label: "Último mes", type: "up" }}
+            value={stats.totalOrders.toString()}
+            trend={{ value: "---", label: "Actual", type: "up" }}
             variant="purple"
             icon={<HiOutlineClipboardList size={28} />}
           />
           <StatCard
             title="Total de Ventas Semanal"
-            value="89,000 BsS"
-            trend={{ value: "2.5%", label: "Última semana", type: "down" }}
+            value={`$${stats.weeklySales.toLocaleString("de-DE", { minimumFractionDigits: 2 })} USD`}
+            trend={{
+              value: `${(stats.weeklySales * stats.currentRate).toLocaleString("de-DE", { minimumFractionDigits: 2 })} BS`,
+              label: "Últ. 7 días",
+              type: "up",
+            }}
             variant="green"
             icon={<HiOutlineTrendingUp size={28} />}
           />
           <StatCard
             title="Total Canceladas"
-            value="2040"
-            trend={{ value: "1.5%", label: "Última semana", type: "up" }}
+            value="---"
+            trend={{ value: "0", label: "Próximamente", type: "up" }}
             variant="orange"
             icon={<HiOutlineXCircle size={28} />}
           />
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-10">
-          <VentasByCategory />
-          <ItemPharmacy />
+        <div className="flex flex-col lg:flex-row gap-10 items-start">
+          <div className="flex-1 w-full lg:w-3/5">
+            <VentasByCategory categories={stats.formattedCategories} />
+          </div>
+          <div className="flex-1 w-full lg:w-2/5">
+            <ItemPharmacy pharmacies={stats.highlightedPharmacies} />
+          </div>
         </div>
       </div>
     </DashboardLayout>

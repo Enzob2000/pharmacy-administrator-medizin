@@ -21,30 +21,40 @@ export default function PorAgentePage() {
   // 1. Estados: uno para lo que el usuario mueve y otro para lo que se envía a la API
   const [tempFilters, setTempFilters] = useState<any>({});
   const [appliedFilters, setAppliedFilters] = useState<any>({
-    date: { start: new Date().toISOString().split("T")[0], end: "" },
-    id_group: profile?.id_group
+    date: { start: "", end: "" },
+    id_group: profile?.id_group,
   });
 
   // Sincronizar grupo inicial cuando cargue el perfil
   useEffect(() => {
     if (profile?.id_group && !appliedFilters.id_group) {
-      setAppliedFilters((prev: any) => ({ ...prev, id_group: profile.id_group }));
+      setAppliedFilters((prev: any) => ({
+        ...prev,
+        id_group: profile.id_group,
+      }));
     }
   }, [profile?.id_group]);
 
-  // 2. Query usando solo los filtros aplicados
+  // 2. Query usando los filtros aplicados
   const { data, isLoading, isError, refetch } = useApiQuery(
     ["agentStats", appliedFilters],
     "/admin/Orders/SearchOrdersAgents",
     {
       method: "POST",
       body: {
-        id_group: appliedFilters.id_group?.[0] || appliedFilters.id_group,
-        date: appliedFilters.date?.start ? `${appliedFilters.date.start}T00:00:00Z` : "",
-        // Si tu API soporta endDate, agrégalo aquí
+        id_group: appliedFilters.id_group?.[0] || appliedFilters.id_group || "",
+        date: {
+          start: appliedFilters.date?.start
+            ? `${appliedFilters.date.start}T00:00:00Z`
+            : "",
+          end: appliedFilters.date?.end
+            ? `${appliedFilters.date.end}T23:59:59Z`
+            : "",
+        },
+        type_sale: appliedFilters.sale_type || "",
       },
       enabled: !!appliedFilters.id_group,
-    }
+    },
   );
 
   // 3. Handlers de filtrado
@@ -58,8 +68,10 @@ export default function PorAgentePage() {
 
   const handleReset = () => {
     resetFiltersRef.current?.(); // Limpia visualmente el componente
-    const today = new Date().toISOString().split("T")[0];
-    const initial = { date: { start: today, end: "" }, id_group: profile?.id_group };
+    const initial = {
+      date: { start: "", end: "" },
+      id_group: profile?.id_group,
+    };
     setTempFilters(initial);
     setAppliedFilters(initial);
   };
@@ -70,19 +82,36 @@ export default function PorAgentePage() {
     id: item.name_agent || Math.random().toString(),
     name: item.name_agent || "Desconocido",
     categories_count: item.categories?.length || 0,
-    total_sales: item.categories?.reduce((sum: number, cat: any) => sum + (cat.total || 0), 0) || 0,
-    categories: item.categories?.map((cat: any) => ({ name: cat.category, amount: cat.total })) || [],
+    total_sales:
+      item.categories?.reduce(
+        (sum: number, cat: any) => sum + (cat.total || 0),
+        0,
+      ) || 0,
+    categories:
+      item.categories?.map((cat: any) => ({
+        name: cat.category,
+        amount: cat.total,
+      })) || [],
     products: [],
   }));
 
-  const totalSalesOverall = mappedData.reduce((sum, agent) => sum + agent.total_sales, 0);
-  const totalOrdersOverall = displayData.reduce((sum: number, agent: any) => sum + (agent.total_orders || 0), 0) || 0;
+  const totalSalesOverall = mappedData.reduce(
+    (sum, agent) => sum + agent.total_sales,
+    0,
+  );
+  const totalOrdersOverall =
+    displayData.reduce(
+      (sum: number, agent: any) => sum + (agent.total_orders || 0),
+      0,
+    ) || 0;
 
   return (
     <DashboardLayout>
       <div className="p-4 md:p-10">
         <header className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Estadísticas por Agente</h1>
+          <h1 className="text-2xl font-bold text-gray-800">
+            Estadísticas por Agente
+          </h1>
         </header>
 
         {/* Sección de Filtros con el botón de Filtrar */}
@@ -91,10 +120,14 @@ export default function PorAgentePage() {
             <FilterGeneral
               config={FILTER_CONFIG}
               onFilterChange={handleTempFilterChange}
-              onResetRef={(fn) => { resetFiltersRef.current = fn; }}
+              onResetRef={(fn) => {
+                resetFiltersRef.current = fn;
+              }}
             />
-            
-            <div className="flex gap-3 mb-[2px]"> {/* Alineación con los inputs */}
+
+            <div className="flex gap-3 mb-[2px]">
+              {" "}
+              {/* Alineación con los inputs */}
               <button
                 onClick={handleApplyFilters}
                 className="flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 font-bold rounded-xl text-sm px-6 py-2.5 transition-all shadow-md active:scale-95"
@@ -113,17 +146,25 @@ export default function PorAgentePage() {
           </div>
         </div>
 
-        <VentasStatsSummary totalSales={totalSalesOverall} totalOrders={totalOrdersOverall} />
+        <VentasStatsSummary
+          totalSalesBS={totalSalesOverall}
+          totalOrders={totalOrdersOverall}
+        />
 
         <div className="mt-10">
-          <h2 className="text-xl font-bold text-gray-800 mb-6">Detalle por Agentes</h2>
+          <h2 className="text-xl font-bold text-gray-800 mb-6">
+            Detalle por Agentes
+          </h2>
           <DataTable
             data={mappedData}
             columns={COLUMNS_AGENT_STATS}
             loading={isLoading}
             expandableRowRender={(item: AgentStat) => (
               <div className="p-6 bg-gray-50/50 rounded-2xl mx-4 mb-4">
-                <VentasDetalleExpandido categories={item.categories} products={item.products} />
+                <VentasDetalleExpandido
+                  categories={item.categories}
+                  products={item.products}
+                />
               </div>
             )}
             emptyTitle="No hay estadísticas disponibles"

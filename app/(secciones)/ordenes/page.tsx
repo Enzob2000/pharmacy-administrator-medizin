@@ -11,8 +11,10 @@ import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { OrdenesDetailModal } from "../../../features/ordenes/components/OrdenesDetailModal";
 import { useApiQuery } from "@/hooks/useApi";
 import { RiRestartLine } from "react-icons/ri";
+import { useAuthStore } from "@/store/useAuthStore";
 
 export default function OrdenesPage() {
+  const { profile } = useAuthStore();
   const handleEdit = (item: any) => console.log("Editando:", item.id);
   const handleDelete = (item: any) => confirm(`¿Eliminar ${item.id}?`);
 
@@ -21,9 +23,11 @@ export default function OrdenesPage() {
   const [isAddingPharmacy, setIsAddingPharmacy] = useState(false);
 
   const { data, isLoading, error, refetch } = useApiQuery<Ordenes[]>(
-    ["ordenes"],
+    ["ordenes", profile?.id_group],
     "/admin/Orders/SearchOrders",
   );
+
+  console.log(JSON.stringify(data, null, 2));
 
   // --- Estado de Filtros Genericos ---
   const [filters, setFilters] = useState({});
@@ -46,8 +50,8 @@ export default function OrdenesPage() {
           error={error}
           columns={COLUMNS}
           itemsPerPage={10}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
+          // onEdit={handleEdit}
+          // onDelete={handleDelete}
           onView={setSelectedOrder}
           // Pasar componente de filtros generico
           filterComponent={

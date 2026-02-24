@@ -45,7 +45,7 @@ export const StatCard = ({
           {trend && (
             <div className="flex items-center gap-2">
               <span
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black backdrop-blur-md ${
+                className={`flex items-center gap-1 px-3 py-3 rounded-lg text-[10px] font-black backdrop-blur-md ${
                   trend.type === "up" ? "bg-white/30" : "bg-red-500/30"
                 }`}
               >
