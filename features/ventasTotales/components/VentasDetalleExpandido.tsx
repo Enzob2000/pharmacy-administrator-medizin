@@ -31,10 +31,10 @@ export function VentasDetalleExpandido({
                 {cat.name}
               </span>
               <span className="text-sm font-black text-gray-800">
+                $
                 {cat.amount.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
-                })}{" "}
-                BsS
+                })}
               </span>
             </div>
           ))}
@@ -56,10 +56,10 @@ export function VentasDetalleExpandido({
                 {prod.name}
               </span>
               <span className="text-sm font-black text-gray-800">
+                $
                 {prod.amount.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
-                })}{" "}
-                BsS
+                })}
               </span>
             </div>
           ))}

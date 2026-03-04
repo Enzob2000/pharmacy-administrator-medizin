@@ -1,12 +1,9 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
-import {
-  columns,
-  Agente,
-} from "@/features/agentes/types/agentes.constans";
+import { columns, Agente } from "@/features/agentes/types/agentes.constans";
 import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { CrearAgenteModal } from "@/features/agentes/components/CrearAgenteModal";
 import { useApiQuery } from "@/hooks/useApi";
@@ -44,13 +41,8 @@ export default function AgentesPage() {
   const { data, isLoading, error, refetch } = useApiQuery<any[]>(
     ["agentes", groupId],
     `/admin/Agent/search_agent_by_group/${groupId}`,
+    { enabled: !!groupId },
   );
-
-  //   console.log("--- Estado de la Query de Agentes ---");
-  // console.log("Datos (data):", data);
-  // console.log("Cargando (isLoading):", isLoading);
-  // console.log("Error:", error);
-  // console.log("-------------------------------------");
 
   const { mutate: deleteAgent, isPending: isDeleting } = useMutation({
     mutationFn: async (id: string) => {
@@ -78,12 +70,8 @@ export default function AgentesPage() {
   });
 
   const handleDelete = (item: any) => {
-    // // LOG DE VERIFICACIÓN
-    // console.log("🛠️ Intentando eliminar item:", item);
-    // console.log("🆔 ID detectado:", item.id);
-
     if (!item.id) {
-      console.error("❌ Error: El item no tiene la propiedad 'id'");
+      console.error("Error: El item no tiene la propiedad 'id'");
       return;
     }
 
@@ -101,11 +89,21 @@ export default function AgentesPage() {
     });
   }, []);
 
+  // Mapeo defensivo para asegurar que solo vemos agentes de nuestro grupo
+  const filteredData = useMemo(() => {
+    if (!data) return [];
+    return data.filter((agent: any) => {
+      const agentGroupId =
+        agent.id_group || agent.groupId || agent.id_pharmacy_group;
+      return !agentGroupId || agentGroupId === groupId;
+    });
+  }, [data, groupId]);
+
   return (
     <DashboardLayout>
       <div className="p-4 md:p-10">
         <DataTable
-          data={data || []}
+          data={filteredData}
           loading={isLoading}
           error={error}
           columns={columns}

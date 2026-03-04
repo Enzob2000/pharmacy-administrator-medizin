@@ -99,7 +99,6 @@ export function DataTable<T, F extends Record<string, any>>({
         <div className="p-3 md:p-4 bg-gray-50/50 border-b border-gray-100 rounded-t-2xl">
           {/* Desktop & Tablet layout */}
           <div className="hidden md:flex flex-wrap items-center gap-y-4 gap-x-3">
-            
             {/* Contenedor de Búsqueda — Ahora usa min-width en lugar de width fijo */}
             <div className="relative min-w-[200px] flex-1 max-w-[300px] shrink-0">
               <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
@@ -172,9 +171,7 @@ export function DataTable<T, F extends Record<string, any>>({
             {/* Filters Row */}
             {filterComponent && (
               <div className="flex flex-wrap items-center gap-2 w-full">
-                <div className="flex-1 min-w-[120px]">
-                  {filterComponent}
-                </div>
+                <div className="flex-1 min-w-[120px]">{filterComponent}</div>
                 {onResetFilters && (
                   <button
                     onClick={onResetFilters}
@@ -195,7 +192,7 @@ export function DataTable<T, F extends Record<string, any>>({
                     onClick={action.onClick}
                     className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all text-xs active:scale-95 ${
                       action.className || "bg-blue-600 text-white"
-                    } ${actions.length === 1 ? 'col-span-2' : ''}`}
+                    } ${actions.length === 1 ? "col-span-2" : ""}`}
                   >
                     {action.icon || <RiAddLine size={16} />}
                     <span>{action.label}</span>
@@ -403,9 +400,7 @@ export function DataTable<T, F extends Record<string, any>>({
                           <RiArrowDownSLine
                             className={`size-4 transition-transform ${expandedRows.has(rowIdx) ? "rotate-180" : ""}`}
                           />
-                          {expandedRows.has(rowIdx)
-                            ? "Cerrar"
-                            : "Ver farmacias"}
+                          {expandedRows.has(rowIdx) ? "Cerrar" : "Ver más"}
                         </button>
                       ) : (
                         onView && (

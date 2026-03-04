@@ -33,13 +33,6 @@ export const COLUMNS_AGENT_STATS = [
           })}{" "}
           USD
         </span>
-        <span className="text-[10px] text-gray-400 font-bold">
-          {(item.total_sales * item.rate).toLocaleString("es-VE", {
-            minimumFractionDigits: 2,
-            useGrouping: false,
-          })}{" "}
-          BsS
-        </span>
       </div>
     ),
   },

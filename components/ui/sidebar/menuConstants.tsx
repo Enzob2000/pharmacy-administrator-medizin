@@ -22,7 +22,7 @@ export interface MenuItem {
 }
 
 const iconSize = 22;
-const subIconSize = 20;
+// const subIconSize = 20;
 
 export const MENU_ITEMS: MenuItem[] = [
   {
@@ -37,12 +37,12 @@ export const MENU_ITEMS: MenuItem[] = [
     children: [
       {
         name: "Ventas totales",
-        icon: <HiOutlineChartPie size={subIconSize} />,
+        icon: <HiOutlineChartPie size={iconSize} />,
         href: "/ventasTotales",
       },
       {
         name: "Ventas por Agentes",
-        icon: <HiOutlineUserGroup size={subIconSize} />,
+        icon: <HiOutlineUserGroup size={iconSize} />,
         href: "/porAgentes",
       },
     ],
@@ -54,12 +54,12 @@ export const MENU_ITEMS: MenuItem[] = [
     children: [
       {
         name: "Farmacias",
-        icon: <HiOutlineHome size={subIconSize} />,
+        icon: <HiOutlineHome size={iconSize} />,
         href: "/farmacias",
       },
       {
         name: "Agentes",
-        icon: <HiOutlineUserGroup size={subIconSize} />,
+        icon: <HiOutlineUserGroup size={iconSize} />,
         href: "/agentes",
       },
     ],

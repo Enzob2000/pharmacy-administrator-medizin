@@ -1,11 +1,11 @@
 "use client";
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import {
   COLUMNS_AGENT_STATS,
   AgentStat,
-  FILTER_CONFIG, // Asegúrate de tenerlo en tus constantes
+  FILTER_CONFIG,
 } from "@/features/ventasTotales/types/ventas_por_agente.constants";
 import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { VentasStatsSummary } from "@/features/ventasTotales/components/VentasStatsSummary";
@@ -13,36 +13,62 @@ import { VentasDetalleExpandido } from "@/features/ventasTotales/components/Vent
 import { useAuthStore } from "@/store/useAuthStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { HiOutlineFilter, HiOutlineRefresh } from "react-icons/hi";
+import { RiUserSharedLine } from "react-icons/ri";
+import { TimeRangeSelector } from "@/features/reportes/components/TimeRangeSelector";
+import { AgentReportSummary } from "@/features/reportes/components/AgentReportSummary";
+import {
+  TimeRangeOption,
+  getDateRangeFromOption,
+} from "@/features/reportes/utils/dateFilters";
+import { ReporteCierres } from "@/features/reportes/types/reportes.constants";
 
 export default function PorAgentePage() {
   const { profile } = useAuthStore();
   const resetFiltersRef = useRef<(() => void) | null>(null);
+  const groupId = useAuthStore((state) => state.profile?.id_group);
 
-  // 1. Estados: uno para lo que el usuario mueve y otro para lo que se envía a la API
-  const [tempFilters, setTempFilters] = useState<any>({});
-  const [appliedFilters, setAppliedFilters] = useState<any>({
-    date: { start: "", end: "" },
-    id_group: profile?.id_group,
+  // 1. Estados para filtros de tabla principal
+  const defaultDate = useMemo(() => {
+    const d = getDateRangeFromOption("hoy");
+    return { start: d.start.split("T")[0], end: d.end.split("T")[0] };
+  }, []);
+
+  const [tempFilters, setTempFilters] = useState<any>({
+    date: defaultDate,
+    id_group: groupId,
   });
+  const [appliedFilters, setAppliedFilters] = useState<any>({
+    date: defaultDate,
+    id_group: groupId,
+  });
+
+  // 2. Estado para el reporte por agentes
+  const [agentTimeRange, setAgentTimeRange] = useState<TimeRangeOption>("hoy");
 
   // Sincronizar grupo inicial cuando cargue el perfil
   useEffect(() => {
-    if (profile?.id_group && !appliedFilters.id_group) {
+    if (groupId && !appliedFilters.id_group) {
       setAppliedFilters((prev: any) => ({
         ...prev,
-        id_group: profile.id_group,
+        id_group: groupId,
       }));
     }
-  }, [profile?.id_group]);
+  }, [groupId]);
 
-  // 2. Query usando los filtros aplicados
+  // 3. Query principal usando los filtros aplicados
+  const currentTargetGroupId = useMemo(() => {
+    const val = appliedFilters.id_group;
+    const finalId = Array.isArray(val) ? val[0] : val;
+    return finalId || groupId;
+  }, [appliedFilters.id_group, groupId]);
+
   const { data, isLoading, isError, refetch } = useApiQuery(
-    ["agentStats", appliedFilters],
+    ["agentStats", appliedFilters, currentTargetGroupId],
     "/admin/Orders/SearchOrdersAgents",
     {
       method: "POST",
       body: {
-        id_group: appliedFilters.id_group?.[0] || appliedFilters.id_group || "",
+        id_group: currentTargetGroupId,
         date: {
           start: appliedFilters.date?.start
             ? `${appliedFilters.date.start}T00:00:00Z`
@@ -53,11 +79,36 @@ export default function PorAgentePage() {
         },
         type_sale: appliedFilters.sale_type || "",
       },
-      enabled: !!appliedFilters.id_group,
+      enabled: !!currentTargetGroupId,
     },
   );
 
-  // 3. Handlers de filtrado
+  console.log("Stats Request Body GroupID:", currentTargetGroupId);
+  console.log("Stats Response Data:", data);
+
+  // 4. Query para el reporte por agentes (Cards)
+  const agentDateRange = useMemo(
+    () => getDateRangeFromOption(agentTimeRange),
+    [agentTimeRange],
+  );
+
+  const { data: agentReports = [], isLoading: isLoadingAgentsCard } =
+    useApiQuery<ReporteCierres[]>(
+      ["reporteAgentesCards", currentTargetGroupId, agentTimeRange],
+      "/admin/Orders/reportagent",
+      {
+        method: "POST",
+        body: {
+          id_group: currentTargetGroupId,
+          date: agentDateRange,
+        },
+        enabled: !!currentTargetGroupId,
+      },
+    );
+
+  console.log(JSON.stringify(agentReports, null, 2));
+
+  // 5. Handlers de filtrado
   const handleTempFilterChange = useCallback((newFilters: any) => {
     setTempFilters(newFilters);
   }, []);
@@ -67,54 +118,61 @@ export default function PorAgentePage() {
   };
 
   const handleReset = () => {
-    resetFiltersRef.current?.(); // Limpia visualmente el componente
+    resetFiltersRef.current?.();
     const initial = {
       date: { start: "", end: "" },
-      id_group: profile?.id_group,
+      id_group: groupId,
     };
     setTempFilters(initial);
     setAppliedFilters(initial);
   };
 
-  // Mapeo de datos (se mantiene tu lógica)
+  // Mapeo de datos para la tabla con FILTRO ESTRICTO por Grupo
   const displayData = Array.isArray(data) ? data : [];
-  const mappedData: AgentStat[] = displayData.map((item: any) => {
-    const totalUSD =
-      item.categories?.reduce(
-        (sum: number, cat: any) => sum + (cat.total || 0),
-        0,
-      ) || 0;
-    // Buscamos el rate en el item o en el primer elemento de categories si estuviera (aunque suele venir en la orden)
-    // Según el JSON del usuario, el rate viene en el objeto principal de la orden.
-    // En este endpoint SearchOrdersAgents, el rate podría no venir directo.
-    // Usaremos un rate por defecto o el que traiga el perfil si existiera,
-    // pero lo ideal es que venga en la data. Asumamos que item.rate existe o es 1.
-    const rate = item.rate || 405.35; // Valor de fallback aproximado si no viene
+  const mappedData: AgentStat[] = displayData
+    .filter((item: any) => {
+      // Si el backend devuelve algo que no coincide con el grupo solicitado, lo ignoramos
+      const itemGroupId =
+        item.id_group || item.groupId || item.id_pharmacy_group;
+      if (
+        itemGroupId &&
+        currentTargetGroupId &&
+        itemGroupId !== currentTargetGroupId
+      ) {
+        console.warn(
+          `Leaked agent data from group ${itemGroupId} filtered out. Target was ${currentTargetGroupId}`,
+        );
+        return false;
+      }
+      return true;
+    })
+    .map((item: any) => {
+      const totalUSD =
+        item.categories?.reduce(
+          (sum: number, cat: any) => sum + (cat.total || 0),
+          0,
+        ) || 0;
 
-    return {
-      id: item.name_agent || Math.random().toString(),
-      name: item.name_agent || "Desconocido",
-      categories_count: item.categories?.length || 0,
-      total_sales: totalUSD,
-      rate: rate,
-      categories:
-        item.categories?.map((cat: any) => ({
-          name: cat.category,
-          amount: cat.total,
-        })) || [],
-      products: [],
-    };
-  });
+      return {
+        id: item.name_agent || Math.random().toString(),
+        name: item.name_agent || "Desconocido",
+        categories_count: item.categories?.length || 0,
+        total_sales: totalUSD,
+        rate: 1, // Enfocado en USD
+        categories:
+          item.categories?.map((cat: any) => ({
+            name: cat.category,
+            amount: cat.total,
+          })) || [],
+        products: [],
+      };
+    });
 
   const totalSalesUSD = mappedData.reduce(
     (sum, agent) => sum + agent.total_sales,
     0,
   );
 
-  const totalSalesBS = mappedData.reduce(
-    (sum, agent) => sum + agent.total_sales * agent.rate,
-    0,
-  );
   const totalOrdersOverall =
     displayData.reduce(
       (sum: number, agent: any) => sum + (agent.total_orders || 0),
@@ -123,15 +181,56 @@ export default function PorAgentePage() {
 
   return (
     <DashboardLayout>
-      <div className="p-4 md:p-10">
-        <header className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">
+      <div className="p-4 md:p-10 flex flex-col gap-6">
+        <header className="mb-2">
+          <h1 className="text-3xl font-black text-gray-800 tracking-tight">
             Estadísticas por Agente
           </h1>
+          <p className="text-sm font-bold text-gray-400">
+            Analiza el desempeño de ventas y cierres por cada vendedor
+          </p>
         </header>
 
-        {/* Sección de Filtros con el botón de Filtrar */}
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 mb-8 flex flex-col gap-6">
+        {/* Resumen de Ventas (Solo USD) */}
+        <VentasStatsSummary
+          totalSalesUSD={totalSalesUSD}
+          totalOrders={totalOrdersOverall}
+        />
+
+        {/* Sección de Cards por Agente */}
+        <section className="flex flex-col gap-6 mt-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 px-2">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                <RiUserSharedLine size={20} />
+              </div>
+              <div>
+                <h2 className="text-lg font-black text-gray-800">
+                  Cierres por Agente
+                </h2>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">
+                  Resumen de conciliación en tiempo real ($)
+                </p>
+              </div>
+            </div>
+
+            {/* El selector se moverá a la derecha en pantallas medianas */}
+            <div className="w-full md:w-auto">
+              <TimeRangeSelector
+                value={agentTimeRange}
+                onChange={setAgentTimeRange}
+              />
+            </div>
+          </div>
+
+          <AgentReportSummary
+            data={agentReports}
+            isLoading={isLoadingAgentsCard}
+          />
+        </section>
+
+        {/* Sección de Filtros para la Tabla */}
+        <div className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-gray-100 mt-6">
           <div className="flex flex-wrap items-end gap-4">
             <FilterGeneral
               config={FILTER_CONFIG}
@@ -142,14 +241,12 @@ export default function PorAgentePage() {
             />
 
             <div className="flex gap-3 mb-[2px]">
-              {" "}
-              {/* Alineación con los inputs */}
               <button
                 onClick={handleApplyFilters}
                 className="flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 font-bold rounded-xl text-sm px-6 py-2.5 transition-all shadow-md active:scale-95"
               >
                 <HiOutlineFilter className="text-lg" />
-                Filtrar
+                Filtrar Tabla
               </button>
               <button
                 onClick={handleReset}
@@ -162,26 +259,26 @@ export default function PorAgentePage() {
           </div>
         </div>
 
-        <VentasStatsSummary
-          totalSalesBS={totalSalesBS}
-          totalSalesUSD={totalSalesUSD}
-          totalOrders={totalOrdersOverall}
-        />
-
-        <div className="mt-10">
-          <h2 className="text-xl font-bold text-gray-800 mb-6">
-            Detalle por Agentes
+        <div className="mt-4">
+          <h2 className="text-xl font-black text-gray-800 mb-6">
+            Detalle por Agentes (Tabla)
           </h2>
           <DataTable
             data={mappedData}
-            columns={COLUMNS_AGENT_STATS}
+            columns={COLUMNS_AGENT_STATS.filter(
+              (col) => !col.header.includes("BS"),
+            )}
             loading={isLoading}
             expandableRowRender={(item: AgentStat) => (
-              <div className="p-6 bg-gray-50/50 rounded-2xl mx-4 mb-4">
-                <VentasDetalleExpandido
-                  categories={item.categories}
-                  products={item.products}
-                />
+              <div className="p-6 bg-gray-50/50 rounded-2xl mx-4 mb-4 border-l-4 border-blue-500">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  <div className="lg:col-span-2">
+                    <VentasDetalleExpandido
+                      categories={item.categories}
+                      products={item.products}
+                    />
+                  </div>
+                </div>
               </div>
             )}
             emptyTitle="No hay estadísticas disponibles"

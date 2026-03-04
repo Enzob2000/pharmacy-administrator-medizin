@@ -11,22 +11,32 @@ import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { useApiQuery } from "@/hooks/useApi";
 import { VentasStatsSummary } from "@/features/ventasTotales/components/VentasStatsSummary";
 import { VentasDetalleExpandido } from "@/features/ventasTotales/components/VentasDetalleExpandido";
-import { RiFilter3Line, RiRestartLine } from "react-icons/ri";
+import { RiFilter3Line, RiUserSharedLine } from "react-icons/ri";
 import { HiOutlineFilter, HiOutlineRefresh } from "react-icons/hi";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useVentasStore } from "@/store/useVentasStore";
+import { TimeRangeSelector } from "@/features/reportes/components/TimeRangeSelector";
+import { AgentReportSummary } from "@/features/reportes/components/AgentReportSummary";
+import {
+  TimeRangeOption,
+  getDateRangeFromOption,
+} from "@/features/reportes/utils/dateFilters";
+import { ReporteCierres } from "@/features/reportes/types/reportes.constants";
 
 export default function VentasTotalesPage() {
   const { profile } = useAuthStore();
   const { ventasGlobales, setVentasGlobales } = useVentasStore();
   const resetFiltersRef = useRef<(() => void) | null>(null);
 
-  // 1. Estados: uno para lo que el usuario mueve y otro para lo que se envía a la API
+  // 1. Estados de filtros generales para la tabla principal
   const [tempFilters, setTempFilters] = useState<any>({});
   const [appliedFilters, setAppliedFilters] = useState<any>({
     date: { start: "", end: "" },
     id_group: profile?.id_group,
   });
+
+  // 2. Estado para el reporte por agentes
+  const [agentTimeRange, setAgentTimeRange] = useState<TimeRangeOption>("hoy");
 
   // Sincronizar grupo inicial cuando cargue el perfil
   useEffect(() => {
@@ -36,9 +46,9 @@ export default function VentasTotalesPage() {
         id_group: profile.id_group,
       }));
     }
-  }, [profile?.id_group]);
+  }, [profile?.id_group, appliedFilters.id_group]);
 
-  // 2. Query usando POST /admin/Orders/SearchOrdersPharmacy
+  // 3. Query principal: POST /admin/Orders/SearchOrdersPharmacy
   const { data, isLoading, error } = useApiQuery<VentasTotales[]>(
     ["ventasTotales", profile?.id_group],
     "/admin/Orders/SearchOrdersPharmacy",
@@ -51,7 +61,28 @@ export default function VentasTotalesPage() {
     },
   );
 
-  // 3. Query adicional para obtener el rate actual de las órdenes
+  // 4. Query para el reporte por agentes: POST /admin/Orders/reportagent
+  const agentDateRange = useMemo(
+    () => getDateRangeFromOption(agentTimeRange),
+    [agentTimeRange],
+  );
+
+  const { data: agentReports = [], isLoading: isLoadingAgents } = useApiQuery<
+    ReporteCierres[]
+  >(
+    ["reporteAgentes", profile?.id_group, agentTimeRange],
+    "/admin/Orders/reportagent",
+    {
+      method: "POST",
+      body: {
+        id_group: profile?.id_group,
+        date: agentDateRange,
+      },
+      enabled: !!profile?.id_group,
+    },
+  );
+
+  // 5. Query adicional para obtener el rate actual de las órdenes
   const { data: rawOrders = [] } = useApiQuery<any[]>(
     ["ordenes-rate", profile?.id_group],
     "/admin/Orders/SearchOrders",
@@ -67,26 +98,14 @@ export default function VentasTotalesPage() {
 
   useEffect(() => {
     if (data && profile?.id_group) {
-      // Filtrar por ID de grupo si la API devuelve más de lo solicitado
-      const filtradas = data.filter(
-        (venta: any) =>
-          (venta.idGroup || venta.id_group || "") === profile.id_group ||
-          !venta.idGroup,
-      );
-      setVentasGlobales(data); // El usuario dice que recibe la data así, la tomamos directamente si viene filtrada del backend
-      console.log("Ventas recibidas:", data.length);
+      setVentasGlobales(data);
     }
   }, [data, profile?.id_group, setVentasGlobales]);
 
-  // Console log para verificar que el envío y la respuesta coincidan
-  console.log(
-    "Enviando ID:",
-    profile?.id_group,
-    "Rate detectado:",
-    currentRate,
-  );
+  // Console log para desarrollo
+  console.log("Rate detectado:", currentRate);
 
-  // 3. Handlers de filtrado
+  // Handlers de filtrado
   const handleTempFilterChange = useCallback((newFilters: any) => {
     setTempFilters(newFilters);
   }, []);
@@ -104,7 +123,7 @@ export default function VentasTotalesPage() {
 
   const displayData = ventasGlobales;
 
-  // Totales calculados (total_orders es monto en USD según el ejemplo del usuario)
+  // Totales calculados
   const totalSalesUSD = displayData.reduce(
     (sum, item) => sum + (item.total_orders || 0),
     0,
@@ -163,7 +182,7 @@ export default function VentasTotalesPage() {
             Estadísticas y Ventas
           </h1>
           <p className="text-sm font-bold text-gray-400">
-            Monitorea el rendimiento de tus farmacias en tiempo real
+            Monitorea el rendimiento de tus farmacias y agentes en tiempo real
           </p>
         </header>
 
@@ -178,6 +197,31 @@ export default function VentasTotalesPage() {
           <span className="text-blue-600">{currentRate.toFixed(2)} BS/USD</span>
         </div>
 
+        {/* Reporte por Agentes */}
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between px-2">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                <RiUserSharedLine size={20} />
+              </div>
+              <div>
+                <h2 className="text-lg font-black text-gray-800">
+                  Cierres por Agente
+                </h2>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">
+                  Resumen de conciliación por vendedor
+                </p>
+              </div>
+            </div>
+            <TimeRangeSelector
+              value={agentTimeRange}
+              onChange={setAgentTimeRange}
+            />
+          </div>
+
+          <AgentReportSummary data={agentReports} isLoading={isLoadingAgents} />
+        </section>
+
         {/* Sección de Filtros */}
         <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100">
           <div className="flex items-center gap-3 mb-6">
@@ -185,7 +229,7 @@ export default function VentasTotalesPage() {
               <RiFilter3Line size={20} />
             </div>
             <h2 className="text-lg font-black text-gray-800">
-              Filtros Avanzados
+              Filtros de Farmacias
             </h2>
           </div>
 
@@ -227,7 +271,6 @@ export default function VentasTotalesPage() {
             error={error}
             columns={dynamicColumns}
             itemsPerPage={10}
-            // onView={(item) => console.log("Ver", item)}
             expandableRowRender={(item: VentasTotales) => (
               <div className="p-6 bg-gray-50/50 rounded-2xl mx-4 mb-4 border-l-4 border-blue-500">
                 <h4 className="text-sm font-bold text-gray-800 mb-4 uppercase tracking-wider">

@@ -10,7 +10,7 @@ export interface Agente {
   groupId: string;
   pharmacyId: string;
   pharmacyName: string;
-  role: string;        // "admin"
+  role: string; // "admin"
   phoneNumber: string;
   sanitaryRegistrationNumber: string;
   mppRegistration: string;
@@ -18,17 +18,20 @@ export interface Agente {
 }
 
 export const columns = [
-  { 
-    header: "NOMBRE DEL AGENTE", 
-    key: "agentUsername" // Usamos agentUsername porque ahí viene "pepe"
+  {
+    header: "NOMBRE DEL AGENTE",
+    key: "agentUsername", // Usamos agentUsername porque ahí viene "pepe"
   },
-  { 
-    header: "USUARIO", 
-    key: "agentUsername" // Tal cual pediste, se repite el campo de usuario
+  {
+    header: "USUARIO",
+    key: "agentUsername", // Tal cual pediste, se repite el campo de usuario
+  },
+  {
+    header: "GRUPO",
+    key: "groupName",
   },
   {
     header: "ROL",
-    key: "role" // El valor "admin"
-  }
+    key: "role", // El valor "admin"
+  },
 ];
-

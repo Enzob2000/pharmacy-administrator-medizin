@@ -55,7 +55,7 @@ export function FormInput({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           required={required}
-          className={`w-full rounded-2xl border-2 border-transparent bg-gray-100/80 py-4 ${
+          className={`w-full h-[58px] rounded-2xl border-2 border-transparent bg-gray-100/80 ${
             icon ? "pl-12" : "pl-6"
           } pr-12 text-gray-900 placeholder-gray-500 font-medium focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all`}
         />
@@ -97,7 +97,39 @@ export function FormSelect({
   const [searchTerm, setSearchTerm] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
+  const [coords, setCoords] = useState({
+    top: 0,
+    left: 0,
+    width: 0,
+    maxHeight: 0,
+  });
+  const [openUp, setOpenUp] = useState(false);
+
+  const updatePosition = () => {
+    if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const padding = 20;
+      const menuMinHeight = 250;
+      const spaceBelow = window.innerHeight - rect.bottom - padding;
+      const spaceAbove = rect.top - padding;
+
+      // Decidimos si abrir hacia arriba o hacia abajo
+      const shouldOpenUp =
+        spaceBelow < menuMinHeight && spaceAbove > spaceBelow;
+
+      setOpenUp(shouldOpenUp);
+      setCoords({
+        top: shouldOpenUp
+          ? rect.top + window.scrollY - 8
+          : rect.bottom + window.scrollY + 8,
+        left: rect.left + window.scrollX,
+        width: rect.width,
+        maxHeight: shouldOpenUp
+          ? Math.max(spaceAbove, 180)
+          : Math.max(spaceBelow, 180),
+      });
+    }
+  };
 
   const filteredOptions = useMemo(() => {
     if (!searchTerm) return options;
@@ -107,17 +139,6 @@ export function FormSelect({
   }, [options, searchTerm]);
 
   useEffect(() => {
-    const handleResize = () => {
-      if (isOpen && containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        setCoords({
-          top: rect.bottom + 6 + window.scrollY,
-          left: rect.left + window.scrollX,
-          width: rect.width,
-        });
-      }
-    };
-
     const handleClickOutside = (event: MouseEvent) => {
       const portalMenu = document.getElementById("form-select-portal-menu");
       if (
@@ -131,17 +152,17 @@ export function FormSelect({
     };
 
     if (isOpen) {
-      handleResize();
+      updatePosition();
       document.addEventListener("mousedown", handleClickOutside);
-      window.addEventListener("resize", handleResize);
-      window.addEventListener("scroll", handleResize, true);
+      window.addEventListener("resize", updatePosition);
+      window.addEventListener("scroll", updatePosition, true);
       setTimeout(() => searchInputRef.current?.focus(), 100);
     }
 
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
-      window.removeEventListener("resize", handleResize);
-      window.removeEventListener("scroll", handleResize, true);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
     };
   }, [isOpen]);
 
@@ -163,17 +184,17 @@ export function FormSelect({
 
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full rounded-2xl border-2 py-4 px-6 text-gray-900 font-bold transition-all cursor-pointer flex justify-between items-center
+        className={`w-full h-[58px] rounded-2xl border-2 px-6 text-gray-900 font-bold transition-all cursor-pointer flex justify-between items-center gap-2
           ${isOpen ? "bg-white border-blue-600 ring-4 ring-blue-50 shadow-sm" : "bg-gray-100/80 border-transparent hover:bg-gray-200/60"}
         `}
       >
         <span
-          className={!selectedOption?.value ? "text-gray-400" : "text-black"}
+          className={`truncate ${!selectedOption?.value ? "text-gray-400" : "text-black"}`}
         >
-          {selectedOption ? selectedOption.label : "Seleccione una opción..."}
+          {selectedOption ? selectedOption.label : "Seleccione un grupo..."}
         </span>
         <RiArrowDownSLine
-          className={`transition-transform duration-300 ${isOpen ? "rotate-180 text-blue-600" : "text-gray-400"}`}
+          className={`shrink-0 transition-transform duration-300 ${isOpen ? "rotate-180 text-blue-600" : "text-gray-400"}`}
           size={22}
         />
       </div>
@@ -188,13 +209,18 @@ export function FormSelect({
               left: coords.left,
               width: coords.width,
               zIndex: 9999,
+              display: "flex",
+              flexDirection: "column",
+              maxHeight: `${coords.maxHeight}px`,
+              transform: openUp ? "translateY(-100%)" : "none",
             }}
-            className="bg-white border border-gray-100 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] animate-in fade-in zoom-in-95 duration-200 overflow-hidden"
+            className="bg-white border border-gray-100 rounded-3xl shadow-[0_25px_60px_rgba(0,0,0,0.2)] animate-in fade-in zoom-in-95 duration-200 overflow-hidden"
           >
-            <div className="p-3 border-b border-gray-50 bg-gray-50/50">
+            {/* Buscador Fijo */}
+            <div className="p-3 border-b border-gray-100 shrink-0 bg-white">
               <div className="relative flex items-center">
                 <RiSearchLine
-                  className="absolute left-4 text-black"
+                  className="absolute left-4 text-blue-600"
                   size={18}
                 />
                 <input
@@ -203,42 +229,39 @@ export function FormSelect({
                   placeholder="Buscar..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-white border border-gray-200 rounded-xl py-2.5 pl-11 pr-10 text-sm font-bold text-black placeholder-gray-400 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all"
+                  className="w-full bg-blue-50/50 border border-blue-100 rounded-xl py-3 pl-11 pr-10 text-sm font-bold text-black outline-none focus:bg-white focus:border-blue-500 transition-all"
                 />
-                {searchTerm && (
-                  <button
-                    onClick={() => setSearchTerm("")}
-                    className="absolute right-3 p-1 hover:bg-gray-100 rounded-full text-black"
-                  >
-                    <RiCloseLine size={16} />
-                  </button>
-                )}
               </div>
             </div>
 
-            <div className="max-h-60 overflow-y-auto p-2 custom-scrollbar">
+            {/* Lista con Scroll de Alto Contraste */}
+            <div className="overflow-y-auto p-2 custom-select-scroll flex-1 bg-white">
               {filteredOptions.length > 0 ? (
-                filteredOptions.map((opt, index) => (
-                  <div
-                    key={`${opt.value}-${index}`}
-                    onClick={() => {
-                      onChange(opt.value);
-                      setIsOpen(false);
-                    }}
-                    className={`flex items-center justify-between px-4 py-3 text-sm font-bold rounded-xl transition-all cursor-pointer mb-1
-                      ${
-                        value === opt.value
-                          ? "bg-blue-600 text-white shadow-md shadow-blue-200"
-                          : "text-black hover:bg-blue-50 hover:text-blue-600"
-                      }
-                    `}
-                  >
-                    <span>{opt.label}</span>
-                    {value === opt.value && <RiCheckLine size={18} />}
-                  </div>
-                ))
+                <>
+                  {filteredOptions.map((opt, index) => (
+                    <div
+                      key={`${opt.value}-${index}`}
+                      onClick={() => {
+                        onChange(opt.value);
+                        setIsOpen(false);
+                      }}
+                      className={`flex items-center justify-between px-4 py-3.5 text-sm font-bold rounded-xl transition-all cursor-pointer mb-1 last:mb-0
+                        ${
+                          value === opt.value
+                            ? "bg-blue-600 text-white shadow-lg shadow-blue-200"
+                            : "text-gray-700 hover:bg-blue-50 hover:text-blue-600"
+                        }
+                      `}
+                    >
+                      <span>{opt.label}</span>
+                      {value === opt.value && <RiCheckLine size={18} />}
+                    </div>
+                  ))}
+                  <div className="h-4 shrink-0" />{" "}
+                  {/* Espacio final mejorado */}
+                </>
               ) : (
-                <div className="py-8 text-center text-black text-sm font-bold">
+                <div className="py-10 text-center text-gray-400 text-sm font-bold">
                   No se encontraron resultados
                 </div>
               )}
@@ -248,19 +271,33 @@ export function FormSelect({
       )}
 
       <style jsx global>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 6px;
+        /* Scrollbar con más color y presencia */
+        .custom-select-scroll::-webkit-scrollbar {
+          width: 10px;
+          display: block !important;
         }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: #f1f5f9;
-          border-radius: 10px;
+
+        .custom-select-scroll::-webkit-scrollbar-track {
+          background: #f1f5f9; /* Fondo grisáceo para que resalte el thumb */
+          border-radius: 12px;
+          margin: 12px 6px;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #3b82f6;
-          border-radius: 10px;
+
+        .custom-select-scroll::-webkit-scrollbar-thumb {
+          background: #3b82f6; /* Azul vibrante para que se note */
+          border-radius: 12px;
+          border: 3px solid #f1f5f9; /* Efecto de separación del borde */
+          min-height: 45px;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #2563eb;
+
+        .custom-select-scroll::-webkit-scrollbar-thumb:hover {
+          background: #1d4ed8;
+        }
+
+        @media (max-width: 768px) {
+          .custom-select-scroll {
+            -webkit-overflow-scrolling: touch;
+          }
         }
       `}</style>
     </div>

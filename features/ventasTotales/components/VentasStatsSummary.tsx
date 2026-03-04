@@ -57,7 +57,6 @@ function StatItem({
 }
 
 export function VentasStatsSummary({
-  totalSalesBS,
   totalSalesUSD,
   totalOrders,
 }: {
@@ -74,10 +73,6 @@ export function VentasStatsSummary({
         value={`$${(totalSalesUSD || 0).toLocaleString("en-US", {
           minimumFractionDigits: 2,
         })} USD`}
-        secondaryValue={`${(totalSalesBS || 0).toLocaleString("es-VE", {
-          minimumFractionDigits: 2,
-          useGrouping: false,
-        })} BS`}
         count={totalOrders}
         icon={<HiOutlineCurrencyDollar size={iconSize} />}
         color="bg-blue-600"
