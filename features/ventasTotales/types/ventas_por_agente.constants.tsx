@@ -40,14 +40,14 @@ export const COLUMNS_AGENT_STATS = [
 
 // Configuración de filtros replicada de Órdenes pero para Estadísticas de Agente
 export const FILTER_CONFIG: FilterConfig[] = [
-  {
-    key: "id_group",
-    label: "Grupos",
-    type: "select",
-    endpoint: "/admin/PharmacyGroup/groupsPharmacy",
-    optionKey: "name_group",
-    valueKey: "id",
-  },
+  // {
+  //   key: "id_group",
+  //   label: "Grupos",
+  //   type: "select",
+  //   endpoint: "/admin/PharmacyGroup/groupsPharmacy",
+  //   optionKey: "name_group",
+  //   valueKey: "id",
+  // },
   {
     key: "date", // Este debe coincidir con la lógica de tu página para filtrar
     label: "Rango de Fecha",

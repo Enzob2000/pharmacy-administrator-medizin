@@ -148,13 +148,6 @@ export const COLUMNS = [
         <span className="font-bold text-blue-600 text-lg leading-none">
           ${item.totalreal.toFixed(2)} USD
         </span>
-        <span className="text-[10px] text-gray-400 font-bold mt-1">
-          {((item.totalreal || 0) * (item.rate || 1)).toLocaleString("es-VE", {
-            minimumFractionDigits: 2,
-            useGrouping: false,
-          })}{" "}
-          BS
-        </span>
       </div>
     ),
   },

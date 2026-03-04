@@ -56,35 +56,26 @@ export default function PorAgentePage() {
   }, [groupId]);
 
   // 3. Query principal usando los filtros aplicados
-  const currentTargetGroupId = useMemo(() => {
-    const val = appliedFilters.id_group;
-    const finalId = Array.isArray(val) ? val[0] : val;
-    return finalId || groupId;
-  }, [appliedFilters.id_group, groupId]);
 
   const { data, isLoading, isError, refetch } = useApiQuery(
-    ["agentStats", appliedFilters, currentTargetGroupId],
+    ["agentStats", appliedFilters, groupId],
     "/admin/Orders/SearchOrdersAgents",
     {
       method: "POST",
       body: {
-        id_group: currentTargetGroupId,
-        date: {
-          start: appliedFilters.date?.start
-            ? `${appliedFilters.date.start}T00:00:00Z`
-            : "",
-          end: appliedFilters.date?.end
-            ? `${appliedFilters.date.end}T23:59:59Z`
-            : "",
-        },
-        type_sale: appliedFilters.sale_type || "",
+        id_group: groupId,
+        // date: {
+        //   start: `${appliedFilters.date?.start || defaultDate.start}T00:00:00Z`,
+        //   end: `${appliedFilters.date?.end || defaultDate.end}T23:59:59Z`,
+        // },
+        // type_sale: "retail",
       },
-      enabled: !!currentTargetGroupId,
     },
   );
 
-  console.log("Stats Request Body GroupID:", currentTargetGroupId);
-  console.log("Stats Response Data:", data);
+  // console.log("Stats Request Body GroupID:", groupId);
+  // console.log("Stats Response Data:", data);
+  // console.log(JSON.stringify(data, null, 2));
 
   // 4. Query para el reporte por agentes (Cards)
   const agentDateRange = useMemo(
@@ -94,15 +85,14 @@ export default function PorAgentePage() {
 
   const { data: agentReports = [], isLoading: isLoadingAgentsCard } =
     useApiQuery<ReporteCierres[]>(
-      ["reporteAgentesCards", currentTargetGroupId, agentTimeRange],
+      ["reporteAgentesCards", groupId, agentTimeRange],
       "/admin/Orders/reportagent",
       {
         method: "POST",
         body: {
-          id_group: currentTargetGroupId,
+          id_group: groupId,
           date: agentDateRange,
         },
-        enabled: !!currentTargetGroupId,
       },
     );
 
@@ -127,46 +117,29 @@ export default function PorAgentePage() {
     setAppliedFilters(initial);
   };
 
-  // Mapeo de datos para la tabla con FILTRO ESTRICTO por Grupo
+  // Mapeo de datos para la tabla
   const displayData = Array.isArray(data) ? data : [];
-  const mappedData: AgentStat[] = displayData
-    .filter((item: any) => {
-      // Si el backend devuelve algo que no coincide con el grupo solicitado, lo ignoramos
-      const itemGroupId =
-        item.id_group || item.groupId || item.id_pharmacy_group;
-      if (
-        itemGroupId &&
-        currentTargetGroupId &&
-        itemGroupId !== currentTargetGroupId
-      ) {
-        console.warn(
-          `Leaked agent data from group ${itemGroupId} filtered out. Target was ${currentTargetGroupId}`,
-        );
-        return false;
-      }
-      return true;
-    })
-    .map((item: any) => {
-      const totalUSD =
-        item.categories?.reduce(
-          (sum: number, cat: any) => sum + (cat.total || 0),
-          0,
-        ) || 0;
+  const mappedData: AgentStat[] = displayData.map((item: any) => {
+    const totalUSD =
+      item.categories?.reduce(
+        (sum: number, cat: any) => sum + (cat.total || 0),
+        0,
+      ) || 0;
 
-      return {
-        id: item.name_agent || Math.random().toString(),
-        name: item.name_agent || "Desconocido",
-        categories_count: item.categories?.length || 0,
-        total_sales: totalUSD,
-        rate: 1, // Enfocado en USD
-        categories:
-          item.categories?.map((cat: any) => ({
-            name: cat.category,
-            amount: cat.total,
-          })) || [],
-        products: [],
-      };
-    });
+    return {
+      id: item.name_agent || Math.random().toString(),
+      name: item.name_agent || "Desconocido",
+      categories_count: item.categories?.length || 0,
+      total_sales: totalUSD,
+      rate: 1, // Enfocado en USD
+      categories:
+        item.categories?.map((cat: any) => ({
+          name: cat.category,
+          amount: cat.total,
+        })) || [],
+      products: [],
+    };
+  });
 
   const totalSalesUSD = mappedData.reduce(
     (sum, agent) => sum + agent.total_sales,
@@ -282,7 +255,7 @@ export default function PorAgentePage() {
               </div>
             )}
             emptyTitle="No hay estadísticas disponibles"
-            emptyDescription="Selecciona un grupo y fecha para comenzar"
+            emptyDescription="Selecciona una fecha para comenzar"
           />
         </div>
       </div>
