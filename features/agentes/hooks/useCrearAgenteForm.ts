@@ -5,6 +5,8 @@ import api from "@/lib/axios";
 import { useAuthStore } from "@/store/useAuthStore";
 import { ulid } from "ulid";
 
+export const PHONE_PREFIXES = ["0412", "0422", "0414", "0424", "0416", "0426"];
+
 export interface CrearAgenteFormData {
   nombreAgente: string;
   id_pharmacy: string;
@@ -16,6 +18,8 @@ export interface CrearAgenteFormData {
   sanitary_registration_number: string;
   mpp_registration: string;
   birth_date: string;
+  phonePrefix: string;
+  phoneBody: string;
   phone_number: string;
   role: string;
 }
@@ -34,6 +38,8 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
     sanitary_registration_number: "",
     mpp_registration: "",
     birth_date: "",
+    phonePrefix: "0412",
+    phoneBody: "",
     phone_number: "",
     role: "Agente", // Default role
   });
@@ -89,6 +95,8 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
         sanitary_registration_number: "",
         mpp_registration: "",
         birth_date: "",
+        phonePrefix: "0412",
+        phoneBody: "",
         phone_number: "",
         role: "admin",
       });
@@ -107,7 +115,7 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
         sanitary_registration_number: data.sanitary_registration_number,
         mpp_registration: data.mpp_registration,
         birth_date: data.birth_date,
-        phone_number: data.phone_number,
+        phone_number: `+58${data.phonePrefix.slice(1)}${data.phoneBody}`,
         agent_id: ulid(),
         agent_username: data.username,
         agent_password: data.password,
@@ -158,7 +166,8 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
       const missingFields = [];
       if (!formData.nombreAgente) missingFields.push("Nombre del Agente");
       if (!formData.email) missingFields.push("Email");
-      if (!formData.phone_number) missingFields.push("Teléfono");
+      if (!formData.phoneBody || formData.phoneBody.length !== 7)
+        missingFields.push("Teléfono (debe tener 7 dígitos)");
       if (!formData.id_pharmacy) missingFields.push("Farmacia");
       if (!formData.sanitary_registration_number)
         missingFields.push("Registro Sanitario");
@@ -205,6 +214,11 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
     }));
   };
 
+  const handlePhoneBodyChange = (val: string) => {
+    const numeric = val.replace(/\D/g, "").slice(0, 7);
+    setFormData((prev) => ({ ...prev, phoneBody: numeric }));
+  };
+
   return {
     step,
     setStep,
@@ -216,5 +230,6 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
     notification,
     setNotification,
     togglePermission,
+    handlePhoneBodyChange,
   };
 }

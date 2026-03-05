@@ -3,7 +3,10 @@
 import { MultiStepModal } from "@/components/shared/modals/MultiStepModal";
 import { FormInput, FormSelect } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
-import { useCrearAgenteForm } from "@/features/agentes/hooks/useCrearAgenteForm";
+import {
+  useCrearAgenteForm,
+  PHONE_PREFIXES,
+} from "@/features/agentes/hooks/useCrearAgenteForm";
 
 const PERMISSIONS = [
   "Panel de Control",
@@ -36,6 +39,7 @@ export function CrearAgenteModal({
     notification,
     setNotification,
     togglePermission,
+    handlePhoneBodyChange,
   } = useCrearAgenteForm(isOpen, onClose);
 
   return (
@@ -76,14 +80,35 @@ export function CrearAgenteModal({
                   value={formData.email}
                   onChange={(v) => setFormData({ ...formData, email: v })}
                 />
-                <FormInput
-                  label="Teléfono"
-                  placeholder="+58 412..."
-                  value={formData.phone_number}
-                  onChange={(v) =>
-                    setFormData({ ...formData, phone_number: v })
-                  }
-                />
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-bold text-gray-700">
+                    Teléfono <span className="text-red-500">*</span>
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="w-32">
+                      <FormSelect
+                        label=""
+                        value={formData.phonePrefix}
+                        onChange={(v) =>
+                          setFormData({ ...formData, phonePrefix: v })
+                        }
+                        options={PHONE_PREFIXES.map((p) => ({
+                          label: p,
+                          value: p,
+                        }))}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <FormInput
+                        label=""
+                        placeholder="1234567"
+                        value={formData.phoneBody}
+                        onChange={handlePhoneBodyChange}
+                        hint="Mínimo 7 dígitos"
+                      />
+                    </div>
+                  </div>
+                </div>
                 <FormSelect
                   label="Asignar Farmacia"
                   value={formData.id_pharmacy}

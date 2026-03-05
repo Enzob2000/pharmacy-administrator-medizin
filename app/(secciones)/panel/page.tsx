@@ -35,13 +35,6 @@ export default function ReporteGruposPage() {
         o.idGroup === profile?.id_group || o.id_group === profile?.id_group,
     );
 
-    console.log(
-      "Panel - Filtrando para grupo:",
-      profile?.id_group,
-      "| Ordenes encontradas:",
-      orders.length,
-    );
-
     let totalSales = 0;
     const totalOrders = orders.length;
     let weeklySales = 0;
