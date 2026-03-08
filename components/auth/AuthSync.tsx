@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import api from "@/lib/axios";
 
 export default function AuthSync() {
   const { data: session, status } = useSession();
@@ -45,13 +46,43 @@ export default function AuthSync() {
       }
 
       // Sincronizar Farmacias del Grupo
+      const groupId = (session.user as any).id_group || storedProfile?.id_group;
+      const currentPharmacies = usePharmacyStore.getState().pharmacies;
+
       if (sessPharmacies.length > 0) {
         setPharmacies(sessPharmacies);
-
-        // Si no hay farmacia seleccionada, poner la primera por defecto
         if (!selectedPharmacy) {
           setSelectedPharmacy(sessPharmacies[0]);
         }
+      } else if (groupId && currentPharmacies.length === 0) {
+        // FALLBACK: Buscar farmacias por API cuando la sesión no las incluye
+        // (ej: incógnito, sesión existente antes del cambio, etc.)
+        console.log(
+          "[AuthSync] Fallback: buscando farmacias por API para grupo:",
+          groupId,
+        );
+        const fetchPharmacies = async () => {
+          try {
+            const response = await api.get(
+              `/admin/Pharmacy/searchpharmacyforgroup/${groupId}`,
+            );
+            const data =
+              response.data?.result || response.data?.data || response.data;
+            if (Array.isArray(data) && data.length > 0) {
+              const adapted = data.map((p: any) => ({
+                id: p.id_pharmacy || p.id,
+                name: p.name,
+              }));
+              setPharmacies(adapted);
+              if (!usePharmacyStore.getState().selectedPharmacy) {
+                setSelectedPharmacy(adapted[0]);
+              }
+            }
+          } catch (err) {
+            console.error("[AuthSync] Error al recuperar farmacias:", err);
+          }
+        };
+        fetchPharmacies();
       }
     } else if (status === "unauthenticated") {
       clearAuth();

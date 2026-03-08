@@ -216,17 +216,6 @@ export default function PasivoPage() {
             />
           </div>
         </div>
-
-        <div className="max-w-4xl bg-white rounded-3xl shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden relative">
-          <DataTable
-            data={currentData}
-            columns={columns}
-            loading={isLoading}
-            renderFooter={renderFooter}
-            emptyTitle={`No hay cuentas ${activeTab}`}
-            emptyDescription={`No existen registros de cuentas por pagar ${activeTab} en este periodo.`}
-          />
-        </div>
       </div>
 
       <RegistrarPasivoModal
