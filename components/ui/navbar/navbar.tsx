@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-// import { usePathname } from "next/navigation"; // Comentado por si se requiere luego
 import {
   HiOutlineBell,
   HiOutlineCog,
@@ -9,10 +8,16 @@ import {
   HiUser,
   HiMenuAlt2,
   HiChevronDown,
+  HiOutlineBriefcase,
+  HiOutlineCalculator,
+  HiSearch,
+  HiOfficeBuilding,
 } from "react-icons/hi";
 import UserAvatar from "@/components/shared/dashboard/UserAvatar";
 import { useAuthStore } from "@/store/useAuthStore";
+import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { signOut } from "next-auth/react";
+import { useViewStore } from "@/store/useViewStore";
 
 interface UserNavbarProps {
   sectionName: string;
@@ -24,8 +29,18 @@ export default function UserNavbar({
   toggleSidebar,
 }: UserNavbarProps) {
   const { profile, clearAuth } = useAuthStore();
+  const { pharmacies, selectedPharmacy, setSelectedPharmacy } =
+    usePharmacyStore();
+  const { view, toggleView } = useViewStore();
+
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
-  const [isPermisosOpen, setIsPermisosOpen] = useState<boolean>(false); // Estado para el selector azul
+  const [isPermisosOpen, setIsPermisosOpen] = useState<boolean>(false);
+  const [isPharmacyOpen, setIsPharmacyOpen] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredPharmacies = pharmacies.filter((p) =>
+    (p.name || "").toLowerCase().includes(searchQuery.toLowerCase()),
+  );
 
   const user = {
     name: profile?.name,
@@ -46,11 +61,12 @@ export default function UserNavbar({
   };
 
   const navBtnClass =
-    "p-2 md:p-2.5 rounded-full bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 hover:shadow-sm transition-all focus:outline-none flex items-center justify-center border border-slate-100";
+    "p-2 md:p-2.5 rounded-full bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 hover:shadow-sm transition-all focus:outline-none flex items-center justify-center border border-slate-100/60";
 
   return (
     <nav className="bg-white/80 backdrop-blur-md sticky top-0 py-3 lg:py-4 px-4 lg:px-8 flex justify-between items-center border-b border-slate-100/80 z-40 transition-all duration-300">
-      <div className="flex items-center gap-3 lg:gap-6 min-w-0">
+      {/* SECCIÓN IZQUIERDA: MENÚ + SELECTORES */}
+      <div className="flex items-center gap-3 lg:gap-5 min-w-0">
         <button
           onClick={toggleSidebar}
           className="p-2 lg:hidden rounded-xl bg-slate-50 text-indigo-600 hover:bg-indigo-100 transition-colors focus:outline-none border border-slate-100"
@@ -58,16 +74,105 @@ export default function UserNavbar({
           <HiMenuAlt2 size={22} />
         </button>
 
-        <div className="flex items-center gap-4">
-          {/* <h1 className="text-lg lg:text-2xl font-black text-slate-800 truncate tracking-tight">
-            {sectionName}
-          </h1> */}
+        <div className="flex items-center gap-3">
+          {/* SELECTOR DE FARMACIA PREMIUM */}
+          <div className="relative">
+            {/* Botón: En móvil es un círculo compacto, en escritorio es el selector ancho */}
+            <button
+              onClick={() => setIsPharmacyOpen(!isPharmacyOpen)}
+              className="flex items-center justify-center lg:justify-start gap-0 lg:gap-2.5 p-2 lg:px-4 lg:py-2.5 bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 text-slate-700 rounded-xl lg:rounded-[14px] shadow-sm transition-all font-bold text-sm min-w-fit lg:min-w-[190px] group"
+            >
+              {/* Icono: Siempre visible */}
+              <div className="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg group-hover:bg-indigo-200 transition-colors shrink-0">
+                <HiOfficeBuilding size={16} />
+              </div>
 
-          {/* SELECTOR AZUL: MIS PERMISOS */}
-          <div className="relative ml-2 hidden sm:block">
+              {/* Texto: Totalmente oculto en móvil (hidden), visible desde LG */}
+              <span className="hidden lg:block truncate lg:max-w-[250px] text-sm">
+                {selectedPharmacy?.name || "Sucursal"}
+              </span>
+
+              {/* Chevron: Oculto en móvil para mantener la limpieza */}
+              <HiChevronDown
+                className={`hidden lg:block text-slate-400 size-4 ml-auto transition-transform duration-300 ${
+                  isPharmacyOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {isPharmacyOpen && (
+              <>
+                {/* Overlay con desenfoque para móvil (estilo iOS) */}
+                <div
+                  className="fixed inset-0 z-40 bg-slate-900/10 backdrop-blur-sm lg:bg-transparent lg:backdrop-blur-none"
+                  onClick={() => setIsPharmacyOpen(false)}
+                />
+
+                {/* Dropdown: Modal inferior en móvil, menú desplegable en escritorio */}
+                <div className="fixed inset-x-4 bottom-6 lg:absolute lg:inset-auto lg:left-0 lg:mt-3 w-auto lg:w-72 bg-white border border-slate-100 rounded-[24px] lg:rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] lg:shadow-[0_20px_50px_rgba(0,0,0,0.15)] overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-8 lg:slide-in-from-top-2 duration-300">
+                  <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <p className="lg:hidden text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                      Seleccionar Sucursal
+                    </p>
+                    <div className="relative">
+                      <HiSearch
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                        size={16}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Buscar farmacia..."
+                        className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        autoFocus
+                      />
+                    </div>
+                  </div>
+
+                  <div className="max-h-[50vh] lg:max-h-[280px] overflow-y-auto p-2 space-y-1 custom-scrollbar">
+                    {filteredPharmacies.length > 0 ? (
+                      filteredPharmacies.map((pharmacy) => (
+                        <button
+                          key={pharmacy.id}
+                          onClick={() => {
+                            setSelectedPharmacy(pharmacy);
+                            setIsPharmacyOpen(false);
+                            setSearchQuery("");
+                          }}
+                          className={`w-full flex items-center justify-between px-4 py-3.5 lg:py-2.5 rounded-xl text-sm transition-all ${
+                            selectedPharmacy?.id === pharmacy.id
+                              ? "bg-indigo-50 text-indigo-600 font-bold"
+                              : "text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-2 h-2 rounded-full flex-shrink-0 ${selectedPharmacy?.id === pharmacy.id ? "bg-indigo-600 animate-pulse" : "bg-slate-200"}`}
+                            />
+                            <span className="truncate">{pharmacy.name}</span>
+                          </div>
+                          {selectedPharmacy?.id === pharmacy.id && (
+                            <div className="size-1.5 bg-indigo-600 rounded-full" />
+                          )}
+                        </button>
+                      ))
+                    ) : (
+                      <div className="py-10 text-center text-slate-400 text-xs italic">
+                        No hay resultados
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* BOTÓN MIS PERMISOS (AZUL) */}
+          <div className="relative hidden sm:block">
             <button
               onClick={() => setIsPermisosOpen(!isPermisosOpen)}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#4f86f7] hover:bg-[#3b71e3] text-white rounded-[12px] shadow-sm transition-all font-bold text-sm"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#4f86f7] hover:bg-[#3b71e3] text-white rounded-[14px] shadow-sm transition-all font-bold text-sm"
             >
               Mis permisos
               <HiChevronDown
@@ -80,48 +185,26 @@ export default function UserNavbar({
                 <div
                   className="fixed inset-0 z-40"
                   onClick={() => setIsPermisosOpen(false)}
-                ></div>
-                <div className="absolute left-0 mt-2 w-64 bg-white border border-slate-100 rounded-2xl shadow-2xl p-5 z-50 animate-in fade-in zoom-in-95 duration-200">
-                  <h3 className="text-slate-500 font-black text-base mb-4 tracking-tight">
-                    Todos mis permisos
+                />
+                <div className="absolute left-0 mt-3 w-64 bg-white border border-slate-100 rounded-2xl shadow-2xl p-5 z-50 animate-in fade-in zoom-in-95 duration-200">
+                  <h3 className="text-slate-500 font-black text-xs uppercase tracking-widest mb-4">
+                    Documentación
                   </h3>
-
                   <div className="space-y-4">
-                    <div>
-                      <span className="bg-[#4f86f7] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">
-                        RIF:
-                      </span>
-                      <p className="text-sm font-bold text-slate-700 mt-1">
-                        J-12345678-9
-                      </p>
-                    </div>
-                    <div>
-                      <span className="bg-[#4f86f7] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">
-                        Acta constitutiva:
-                      </span>
-                      <p className="text-sm font-bold text-slate-700 mt-1">
-                        Nº 123456
-                      </p>
-                    </div>
-                    <div>
-                      <span className="bg-[#4f86f7] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">
-                        Bomberos:
-                      </span>
-                      <p className="text-sm font-bold text-slate-700 mt-1">
-                        Nº 123456
-                      </p>
-                    </div>
-                    <div>
-                      <span className="bg-[#4f86f7] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">
-                        Sanitarios:
-                      </span>
-                      <p className="text-sm font-bold text-slate-700 mt-1">
-                        Nº 123456
-                      </p>
-                    </div>
+                    {["RIF", "Acta constitutiva", "Bomberos", "Sanitarios"].map(
+                      (label) => (
+                        <div key={label}>
+                          <span className="bg-[#4f86f7]/10 text-[#4f86f7] text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                            {label}:
+                          </span>
+                          <p className="text-sm font-bold text-slate-700 mt-1">
+                            Nº 12345678-9
+                          </p>
+                        </div>
+                      ),
+                    )}
                   </div>
-
-                  <button className="w-full mt-6 py-2.5 bg-[#4f86f7] text-white rounded-xl font-black text-sm hover:bg-[#3b71e3] transition-colors">
+                  <button className="w-full mt-6 py-2.5 bg-[#4f86f7] text-white rounded-xl font-black text-xs uppercase hover:bg-[#3b71e3] transition-colors">
                     Agregar datos
                   </button>
                 </div>
@@ -131,60 +214,88 @@ export default function UserNavbar({
         </div>
       </div>
 
-      {/* LADO DERECHO */}
+      {/* SECCIÓN DERECHA: TOGGLE VISTAS + PERFIL */}
       <div className="flex items-center gap-2 md:gap-4">
+        {/* TOGGLE DE VISTAS (GESTIÓN / CONTABLE) */}
+        <div className="flex bg-slate-100 p-1.5 rounded-[16px] border border-slate-200 shadow-inner">
+          <button
+            onClick={() => view !== "OPERATIVA" && toggleView()}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all duration-300 ${
+              view === "OPERATIVA"
+                ? "bg-white text-indigo-600 shadow-md"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            <HiOutlineBriefcase size={16} />
+            <span className="hidden md:block">Gestión</span>
+          </button>
+          <button
+            onClick={() => view !== "CONTABLE" && toggleView()}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all duration-300 ${
+              view === "CONTABLE"
+                ? "bg-[#4f86f7] text-white shadow-md"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            <HiOutlineCalculator size={16} />
+            <span className="hidden md:block">Contable</span>
+          </button>
+        </div>
+
         <div className="flex items-center gap-1.5 md:gap-3">
           <button className={navBtnClass} title="Configuración">
             <HiOutlineCog className="w-5 h-5" />
           </button>
-
           <button className={`${navBtnClass} relative`} title="Notificaciones">
             <HiOutlineBell className="w-5 h-5" />
             <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 border-2 border-white rounded-full"></span>
           </button>
         </div>
 
-        <div className="h-8 w-px bg-slate-100 mx-1 hidden xs:block"></div>
+        <div className="h-8 w-px bg-slate-200/60 mx-1 hidden xs:block"></div>
 
-        {/* Perfil de Usuario */}
+        {/* PERFIL DE USUARIO */}
         <div className="relative">
           <button
             onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className={`flex items-center gap-2.5 p-1.5 rounded-full transition-all focus:outline-none group border ${isProfileOpen ? "bg-indigo-50 border-indigo-100 shadow-sm" : "hover:bg-slate-50 border-transparent"}`}
+            className={`flex items-center gap-2.5 p-1.5 rounded-full transition-all focus:outline-none group border ${
+              isProfileOpen
+                ? "bg-indigo-50 border-indigo-100 shadow-sm"
+                : "hover:bg-slate-50 border-transparent"
+            }`}
           >
             <div className="relative">
               <UserAvatar
                 src={user.avatar}
                 alt={user.name}
-                className="w-8 h-8 md:w-9 md:h-9 border-2 border-white ring-1 ring-slate-100 group-hover:ring-indigo-200"
+                className="w-9 h-9 border-2 border-white ring-1 ring-slate-100"
               />
-              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full shadow-sm"></div>
+              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full shadow-sm" />
             </div>
             <div className="hidden lg:flex flex-col items-start pr-1 text-left leading-tight">
-              <span className="text-xs font-black text-slate-800 leading-none">
+              <span className="text-xs font-black text-slate-800">
                 {user.name?.split(" ")[0] || "Usuario"}
               </span>
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
                 {user.role}
               </span>
             </div>
             <HiChevronDown
-              className={`text-slate-400 transition-transform duration-300 hidden sm:block ${isProfileOpen ? "rotate-180 text-indigo-600" : "group-hover:text-slate-600"}`}
+              className={`text-slate-400 transition-transform duration-300 hidden sm:block ${isProfileOpen ? "rotate-180 text-indigo-600" : ""}`}
             />
           </button>
 
-          {/* Perfil Dropdown (Se mantiene igual) */}
           {isProfileOpen && (
             <>
               <div
                 className="fixed inset-0 z-40"
                 onClick={() => setIsProfileOpen(false)}
-              ></div>
-              <div className="absolute right-0 mt-3 w-72 bg-white border border-slate-100 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] py-2 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
+              />
+              <div className="absolute right-0 mt-3 w-72 bg-white border border-slate-100 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.1)] py-2 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
                 <div className="px-5 py-6 flex flex-col items-center text-center bg-gradient-to-b from-slate-50/50 to-white border-b border-slate-50">
                   <UserAvatar
                     src={user.avatar}
-                    className="w-20 h-20 border-4 border-white shadow-xl mb-4 p-0.5 bg-indigo-50"
+                    className="w-20 h-20 border-4 border-white shadow-xl mb-4 bg-indigo-50"
                   />
                   <h3 className="text-base font-black text-slate-800 tracking-tight">
                     {user.name}

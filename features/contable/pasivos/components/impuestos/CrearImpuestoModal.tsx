@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import { MultiStepModal } from "@/components/shared/modals/MultiStepModal";
+import { FormInput } from "@/components/shared/modals/FormInput";
+import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
+import { useApiMutation } from "@/hooks/useApi";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePharmacyStore } from "@/store/usePharmaciesStore";
+
+export default function RegistrarImpuestoModal({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+
+  const [notification, setNotification] = useState<{
+    show: boolean;
+    type: "success" | "error";
+    title: string;
+    message: string;
+  }>({
+    show: false,
+    type: "success",
+    title: "",
+    message: "",
+  });
+
+  const [formData, setFormData] = useState({
+    nombre: "",
+    monto: "",
+  });
+
+  const { mutate, isPending } = useApiMutation("post", "" as any);
+
+  const handleContinue = () => {
+    if (!selectedPharmacy?.id) return alert("Seleccione farmacia");
+    if (!formData.monto || !formData.nombre)
+      return alert("Complete los campos requeridos");
+
+    const date = new Date();
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+
+    const endpoint = `/admin/reportes/${id_doc}/pasivos/impuesto`;
+
+    mutate(
+      {
+        url: endpoint,
+        body: {
+          nombre: formData.nombre.toUpperCase(),
+          monto: parseFloat(formData.monto),
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          setNotification({
+            show: true,
+            type: "success",
+            title: "¡Registro Exitoso!",
+            message: "El impuesto ha sido registrado correctamente.",
+          });
+          setFormData({ nombre: "", monto: "" });
+        },
+        onError: (err: any) => {
+          setNotification({
+            show: true,
+            type: "error",
+            title: "Error de Servidor",
+            message:
+              err.response?.data?.message || "No se pudo realizar el registro.",
+          });
+        },
+      },
+    );
+  };
+
+  return (
+    <>
+      <MultiStepModal
+        isOpen={isOpen}
+        onClose={onClose}
+        title="Registrar Impuesto"
+        currentStep={1}
+        totalSteps={1}
+        onContinue={handleContinue}
+        continueLabel="Registrar"
+        isSubmitting={isPending}
+      >
+        <div className="space-y-6">
+          <div className="flex flex-col gap-5">
+            <FormInput
+              label="Descripción del Impuesto: *"
+              placeholder="Ej: IVA, ISLR..."
+              value={formData.nombre}
+              onChange={(v) => setFormData({ ...formData, nombre: v })}
+            />
+            <FormInput
+              label="Monto ($): *"
+              placeholder="0.00"
+              type="number"
+              value={formData.monto}
+              onChange={(v) => setFormData({ ...formData, monto: v })}
+            />
+          </div>
+        </div>
+      </MultiStepModal>
+
+      <NotificationDialog
+        isOpen={notification.show}
+        type={notification.type}
+        title={notification.title}
+        message={notification.message}
+        onClose={() => {
+          setNotification({ ...notification, show: false });
+          if (notification.type === "success") onClose();
+        }}
+      />
+    </>
+  );
+}

@@ -19,6 +19,8 @@ interface Column<T> {
   header: string;
   key: keyof T | string;
   render?: (item: T) => ReactNode;
+  className?: string; // Propiedad para estilos personalizados en celdas
+  headerClassName?: string; // Propiedad para estilos personalizados en cabeceras
 }
 
 interface HeaderAction {
@@ -52,6 +54,7 @@ interface DataTableProps<
   emptyDescription?: string;
   error?: any;
   onResetFilters?: () => void;
+  renderFooter?: () => ReactNode;
 }
 
 export function DataTable<T, F extends Record<string, any>>({
@@ -73,6 +76,7 @@ export function DataTable<T, F extends Record<string, any>>({
   emptyDescription = "Intenta ajustar los filtros o la búsqueda",
   error,
   onResetFilters,
+  renderFooter,
 }: DataTableProps<T, F>) {
   // --- Estados locales ---
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
@@ -213,7 +217,7 @@ export function DataTable<T, F extends Record<string, any>>({
                   {columns.map((col, idx) => (
                     <th
                       key={idx}
-                      className="py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest"
+                      className={`py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest ${col.headerClassName || ""}`}
                     >
                       {col.header}
                     </th>
@@ -263,11 +267,13 @@ export function DataTable<T, F extends Record<string, any>>({
                         {columns.map((col, colIdx) => (
                           <td
                             key={colIdx}
-                            className="py-4 px-6 text-sm text-gray-600"
+                            className={`py-4 px-6 text-sm text-gray-600 ${col.className || ""}`}
                           >
                             <div
                               className={
-                                colIdx === 0 ? "font-bold text-gray-900" : ""
+                                colIdx === 0 && !col.className
+                                  ? "font-bold text-gray-900"
+                                  : ""
                               }
                             >
                               {col.render
@@ -462,6 +468,7 @@ export function DataTable<T, F extends Record<string, any>>({
               </div>
             )}
           </div>
+          {renderFooter && renderFooter()}
         </div>
       </div>
 

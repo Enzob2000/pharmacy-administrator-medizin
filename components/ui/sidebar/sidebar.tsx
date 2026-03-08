@@ -1,15 +1,28 @@
 "use client";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { HiX, HiOutlineLogout, HiChevronRight } from "react-icons/hi";
-import { MENU_ITEMS } from "./menuConstants";
+// Importamos ambos sets de constantes
+import { MENU_ITEMS as GESTION_ITEMS } from "./menuConstants";
+import { MENU_ITEMS_CONTABLE } from "./menuConstansContable";
 import { useAuthStore } from "@/store/useAuthStore";
 import { signOut } from "next-auth/react";
+// Importamos el store del toggle
+import { useViewStore } from "@/store/useViewStore";
 
 interface SidebarProps {
   setActiveSection: () => void;
   closeSidebar: () => void;
+}
+
+// Interfaz para asegurar que TypeScript reconozca isHeader
+export interface MenuItem {
+  name: string;
+  icon?: React.ReactElement;
+  href: string;
+  children?: MenuItem[];
+  isHeader?: boolean;
 }
 
 export default function Sidebar({
@@ -20,29 +33,28 @@ export default function Sidebar({
   const router = useRouter();
   const { clearAuth } = useAuthStore();
 
-  const handleLogout = async () => {
-    localStorage.removeItem("startedSession");
-    clearAuth();
-    await signOut({ redirect: false });
-    window.location.href = "/";
-  };
+  // 1. Consumimos el estado global del toggle
+  const { view } = useViewStore();
+
+  // 2. Determinamos qué menú mostrar basado en el estado (Gestion o Contable)
+  const currentMenuItems = useMemo(() => {
+    return (
+      view === "OPERATIVA" ? GESTION_ITEMS : MENU_ITEMS_CONTABLE
+    ) as MenuItem[];
+  }, [view]);
 
   const [expandedItem, setExpandedItem] = useState<string | null>(() => {
-    const activeParent = MENU_ITEMS.find((item) =>
+    const activeParent = currentMenuItems.find((item) =>
       item.children?.some((child) => child.href === pathname),
     );
     return activeParent ? activeParent.name : null;
   });
 
-  const handleParentClick = (item: any) => {
+  const handleParentClick = (item: MenuItem) => {
     const hasChildren = item.children && item.children.length > 0;
 
     if (hasChildren) {
-      if (expandedItem === item.name) {
-        setExpandedItem(null);
-      } else {
-        setExpandedItem(item.name);
-      }
+      setExpandedItem(expandedItem === item.name ? null : item.name);
     } else {
       setExpandedItem(null);
       router.push(item.href);
@@ -51,7 +63,7 @@ export default function Sidebar({
   };
 
   const itemClass =
-    "relative flex items-center px-7 py-5 transition-all text-base md:text-md w-full text-start  font-semibold cursor-pointer hover:bg-gray-50 gap-5";
+    "relative flex items-center px-7 py-5 transition-all text-base md:text-md w-full text-start font-semibold cursor-pointer hover:bg-gray-50 gap-5";
 
   return (
     <div className="flex flex-col w-64 h-screen bg-white border-r border-gray-100 font-sans relative">
@@ -68,8 +80,12 @@ export default function Sidebar({
         <img src="/Logo.svg" alt="Medizin" />
       </div>
 
-      <nav className="flex-1 overflow-y-auto pt-0 scrollbar-hide">
-        {MENU_ITEMS.map((item) => {
+      {/* Navegación Principal */}
+      <nav
+        key={view}
+        className="flex-1 overflow-y-auto pt-0 scrollbar-hide animate-in fade-in duration-300"
+      >
+        {currentMenuItems.map((item) => {
           const hasChildren = item.children && item.children.length > 0;
           const isParentActive =
             pathname === item.href ||
@@ -84,11 +100,11 @@ export default function Sidebar({
                   isParentActive ? "text-primary" : "text-gray-700"
                 }`}
               >
-                {/* Indicador de item activo */}
+                {/* Indicador lateral de item activo */}
                 {isParentActive && (
-                  <div className="absolute left-0 top-0  w-2 h-full bg-primary rounded-r-full" />
+                  <div className="absolute left-0 top-0 w-2 h-full bg-primary rounded-r-full" />
                 )}
-                <span className={`transition-transform scale-110`}>
+                <span className="transition-transform scale-110">
                   {item.icon}
                 </span>
                 <span className="flex-1">{item.name}</span>
@@ -100,7 +116,7 @@ export default function Sidebar({
                 )}
               </button>
 
-              {/* Submenu con transicion suave */}
+              {/* Contenedor de Submenú */}
               <div
                 className={`overflow-hidden transition-all duration-500 ease-out ${
                   isExpanded
@@ -108,7 +124,13 @@ export default function Sidebar({
                     : "max-h-0 opacity-0"
                 }`}
               >
-                <div className="bg-gray-50/50 pb-2">
+                <div
+                  className={`${
+                    view === "CONTABLE"
+                      ? "bg-gray-50/40 pb-1 border-l-2 border-gray-100 ml-9 my-1" // Estilo compacto para Contabilidad
+                      : "bg-gray-50/50 pb-2" // Estilo original para Gestión
+                  }`}
+                >
                   {item.children?.map((child) => {
                     const isChildActive = pathname === child.href;
 
@@ -130,18 +152,34 @@ export default function Sidebar({
                             setActiveSection();
                             if (window.innerWidth < 1024) closeSidebar();
                           }}
-                          className={`relative flex items-center pl-10 py-4 w-full text-left transition-all duration-200 cursor-pointer gap-5 font-semibold text-base md:text-md ${
-                            isChildActive
-                              ? "text-primary bg-primary/5"
-                              : "text-gray-700 hover:bg-gray-100/50 hover:text-gray-900"
+                          className={`relative flex items-center w-full text-left transition-all duration-200 cursor-pointer ${
+                            view === "CONTABLE"
+                              ? `pl-4 py-2 gap-3 ${isChildActive ? "text-primary font-bold" : "text-slate-500 hover:text-slate-900"}`
+                              : `pl-10 py-4 gap-5 font-semibold text-base md:text-md ${isChildActive ? "text-primary bg-primary/5" : "text-gray-700 hover:bg-gray-100/50 hover:text-gray-900"}`
                           }`}
                         >
+                          {/* Elemento Visual Izquierdo: Punto para Contabilidad, Icono para Gestión */}
+                          {view === "CONTABLE" ? (
+                            <div
+                              className={`w-1 h-1 rounded-full transition-all ${
+                                isChildActive
+                                  ? "bg-primary scale-125 shadow-[0_0_5px_rgba(var(--primary-rgb),0.5)]"
+                                  : "bg-slate-600"
+                              }`}
+                            />
+                          ) : (
+                            <span
+                              className={`${isChildActive ? "text-primary" : "text-gray-400"}`}
+                            >
+                              {child.icon}
+                            </span>
+                          )}
+
                           <span
-                            className={`${isChildActive ? "text-primary" : "text-gray-400"}`}
+                            className={`${view === "CONTABLE" ? "text-[13px] leading-tight" : ""}`}
                           >
-                            {child.icon}
+                            {child.name}
                           </span>
-                          <span>{child.name}</span>
                         </button>
                       </Link>
                     );
@@ -153,10 +191,14 @@ export default function Sidebar({
         })}
       </nav>
 
+      {/* Footer del Sidebar */}
       <div className="p-10 border-t border-gray-50">
         <button
-          onClick={handleLogout}
-          className="flex items-center text-gray-500 hover:text-red-600 transition-colors w-full font-medium gap-5 cursor-pointer"
+          onClick={() => {
+            clearAuth();
+            signOut({ callbackUrl: "/" });
+          }}
+          className="flex items-center text-gray-500 hover:text-red-600 transition-colors group w-full font-medium gap-5 cursor-pointer"
         >
           <div className="p-2 rounded-lg bg-gray-50 group-hover:bg-red-50 transition-colors">
             <HiOutlineLogout size={20} />

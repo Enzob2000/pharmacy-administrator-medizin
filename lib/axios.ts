@@ -1,5 +1,6 @@
 import axios from "axios";
 import { signOut, getSession, signIn } from "next-auth/react";
+import { useAuthStore } from "@/store/useAuthStore";
 
 const cleanToken = (token: string | undefined): string => {
   if (!token) return "";
@@ -181,23 +182,59 @@ api.interceptors.response.use(
       }
     }
 
-    // 2. Fix temporal para Cloudflare 502/Network Error
+    // 3. RECUPERACIÓN AUTOMÁTICA DE REPORTES (404 -> POST -> RETRY)
     if (
-      (error.response?.status === 502 || error.message === "Network Error") &&
-      (originalRequest.url?.includes("/admin/Pharmacy/createpharmacy") ||
-        originalRequest.url?.includes("/admin/TokenCustodian/insert_token"))
+      error.response?.status === 404 &&
+      originalRequest.method === "get" &&
+      originalRequest.url?.includes("/admin/reportes/")
     ) {
       console.warn(
-        "[Axios] Detectado 502 o Network Error en creación de farmacia/token. Forzando éxito...",
+        "[Axios] Reporte no encontrado (404). Intentando generar automáticamente...",
       );
-      return Promise.resolve({
-        ...error.response,
-        status: 200,
-        data: {
-          message: "Faked success from 502/Network Error",
-          ...error.response?.data,
-        },
-      });
+
+      try {
+        // Extraer ID y Periodo de la URL: /admin/reportes/01KJBA1EG223NQFZH7JFQMAJZ6_2026_03
+        // Quitamos posibles query params
+        const urlWithoutParams = originalRequest.url.split("?")[0];
+        const parts = urlWithoutParams.split("/");
+        const lastPart = parts[parts.length - 1]; // "01KJBA1EG223NQFZH7JFQMAJZ6_2026_03"
+
+        if (lastPart && lastPart.includes("_")) {
+          const idSegments = lastPart.split("_");
+          // El ID de farmacia es todo lo anterior a las últimas dos partes (año y mes)
+          const month = idSegments.pop();
+          const year = idSegments.pop();
+          const pharmacyId = idSegments.join("_");
+
+          if (pharmacyId && year && month) {
+            const profile = useAuthStore.getState().profile;
+            const payload = {
+              id_farmacia: pharmacyId,
+              nombre_empresa: profile?.name_group || "Empresa Medicina",
+              periodo: `${year}-${month}-01T00:00:00Z`,
+            };
+
+            console.log("[Axios] Generando reporte con payload:", payload);
+
+            // Intentar el POST para crear el reporte
+            await api.post("/admin/reportes", payload);
+
+            console.log(
+              "[Axios] Reporte generado con éxito. Reintentando GET original...",
+            );
+
+            // Reintentar el GET original
+            return api(originalRequest);
+          }
+        }
+      } catch (postError: any) {
+        console.error(
+          "[Axios] Error al intentar generar reporte automático:",
+          postError.response?.data || postError.message,
+        );
+        // Si el POST falla, lanzamos el error 404 original (o el del POST si es más relevante)
+        return Promise.reject(error);
+      }
     }
 
     return Promise.reject(error);

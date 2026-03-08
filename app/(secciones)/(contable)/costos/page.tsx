@@ -1,0 +1,313 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import DashboardLayout from "@/components/ui/layout/layout";
+import { DataTable } from "@/components/shared/dataTable/dataTable";
+import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useApiQuery } from "@/hooks/useApi";
+// IMPORTANTE: Asegúrate de que la ruta apunte a tu archivo de interceptores
+import api from "@/lib/axios";
+import {
+  HiOutlineCash,
+  HiOutlineDocumentText,
+  HiOutlineSearch,
+  HiOutlineFilter,
+} from "react-icons/hi";
+import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { DetalleFacturaModal } from "@/features/contable/activos/components/caja/components/DetalleFacturaModal";
+import { RiFilterOffLine, RiEyeLine, RiArrowDownSLine } from "react-icons/ri";
+import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
+
+export default function GestionCostosPage() {
+  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const { profile } = useAuthStore();
+
+  const [search, setSearch] = useState("");
+  const [filterCaja, setFilterCaja] = useState("TODAS");
+  const [sortOrder, setSortOrder] = useState("RECIENTES"); // RECIENTES, ANTIGUAS, MONTO_ALTO, MONTO_BAJO
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+
+  // 1. Configuración de Tiempos
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const periodoQuery = `${year}_${month}`;
+
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoQuery}` : null;
+
+  // 2. GET: Obtener reporte actual
+  const { data, isLoading, refetch } = useApiQuery<ReporteFinanciero>(
+    ["reporte-mensual", id_doc],
+    `/admin/reportes/${id_doc}`,
+    { enabled: !!id_doc },
+  );
+
+  // 3. Unificación de facturas (Mapeo que definimos antes)
+  const facturasUnificadas = useMemo(() => {
+    if (!data?.activos) return [];
+
+    const general = (data.activos.caja_general?.facturas || []).map((f) => ({
+      ...f,
+      numero: f.numero_factura || "S/N",
+      fecha: f.fecha_factura,
+      nombre: f.nombre_empresa || "Proveedor General",
+      monto: f.monto_total || 0,
+      tipo: "General",
+    }));
+
+    const chica = (data.activos.caja_chica?.registros || []).map((r) => ({
+      ...r,
+      numero: r.numero_factura || "REG-CC",
+      fecha: r.fecha,
+      nombre: "Gasto Caja Chica",
+      monto: r.monto || 0,
+      tipo: "Chica",
+    }));
+
+    let combined = [...general, ...chica];
+
+    // --- APLICAR FILTROS ---
+    if (filterCaja !== "TODAS") {
+      combined = combined.filter((f) => f.tipo === filterCaja);
+    }
+
+    if (search) {
+      const lower = search.toLowerCase();
+      combined = combined.filter(
+        (f) =>
+          f.nombre.toLowerCase().includes(lower) ||
+          f.numero.toLowerCase().includes(lower),
+      );
+    }
+
+    // --- APLICAR ORDEN ---
+    combined.sort((a, b) => {
+      if (sortOrder === "RECIENTES")
+        return new Date(b.fecha).getTime() - new Date(a.fecha).getTime();
+      if (sortOrder === "ANTIGUAS")
+        return new Date(a.fecha).getTime() - new Date(b.fecha).getTime();
+      if (sortOrder === "MONTO_ALTO") return b.monto - a.monto;
+      if (sortOrder === "MONTO_BAJO") return a.monto - b.monto;
+      return 0;
+    });
+
+    return combined;
+  }, [data, filterCaja, search, sortOrder]);
+
+  const totalCostosActuales = useMemo(() => {
+    return facturasUnificadas.reduce((acc, curr) => acc + curr.monto, 0);
+  }, [facturasUnificadas]);
+
+  // Definición de columnas (con limpieza de fecha split("T")[0])
+  const columns = [
+    {
+      header: "TIPO",
+      key: "tipo",
+      render: (f: any) => (
+        <span
+          className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase ${
+            f.tipo === "General"
+              ? "bg-indigo-50 text-indigo-600"
+              : "bg-amber-50 text-amber-600"
+          }`}
+        >
+          {f.tipo}
+        </span>
+      ),
+    },
+    {
+      header: "Nº FACTURA",
+      key: "numero",
+      className: "py-5 px-8 text-[11px] font-bold text-indigo-600 uppercase",
+    },
+    {
+      header: "FECHA",
+      key: "fecha",
+      render: (f: any) => (
+        <span className="text-slate-500 font-medium">
+          {f.fecha?.split("T")[0] || "---"}
+        </span>
+      ),
+    },
+    {
+      header: "NOMBRE / EMPRESA",
+      key: "nombre",
+      className: "font-bold text-slate-700 uppercase text-xs",
+    },
+    {
+      header: "MONTO",
+      key: "monto",
+      headerClassName: "text-right px-8",
+      className: "text-right px-8 font-black text-slate-800",
+      render: (f: any) =>
+        `$ ${f.monto.toLocaleString("es-VE", { minimumFractionDigits: 2 })}`,
+    },
+  ];
+
+  return (
+    <DashboardLayout>
+      <div className="p-8 md:p-12 animate-in fade-in duration-500">
+        <PageHeader
+          title="Control de Costos"
+          pharmacyName={selectedPharmacy?.name}
+        />
+
+        {/* FILTROS AVANZADOS */}
+        <div className="flex flex-wrap items-center gap-4 mb-8 bg-white/50 backdrop-blur-sm p-4 rounded-3xl border border-gray-100/50">
+          <div className="flex items-center gap-3 flex-1 min-w-[240px]">
+            <div className="relative flex-1">
+              <HiOutlineSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Buscar por factura o empresa..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-11 pr-4 py-3.5 bg-white border border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm font-bold text-gray-700"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <SelectFilter
+              value={filterCaja}
+              onChange={setFilterCaja}
+              options={[
+                { label: "Todas las Cajas", value: "TODAS" },
+                { label: "Caja General", value: "General" },
+                { label: "Caja Chica", value: "Chica" },
+              ]}
+              icon={<HiOutlineFilter />}
+            />
+
+            <SelectFilter
+              value={sortOrder}
+              onChange={setSortOrder}
+              options={[
+                { label: "Más Recientes", value: "RECIENTES" },
+                { label: "Más Antiguas", value: "ANTIGUAS" },
+                { label: "Monto Mayor", value: "MONTO_ALTO" },
+                { label: "Monto Menor", value: "MONTO_BAJO" },
+              ]}
+              icon={<HiOutlineFilter />}
+            />
+
+            {(search ||
+              filterCaja !== "TODAS" ||
+              sortOrder !== "RECIENTES") && (
+              <button
+                onClick={() => {
+                  setSearch("");
+                  setFilterCaja("TODAS");
+                  setSortOrder("RECIENTES");
+                }}
+                className="p-3.5 bg-rose-50 text-rose-500 rounded-2xl hover:bg-rose-100 transition-all active:scale-95"
+              >
+                <RiFilterOffLine size={20} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* SUMMARY CARDS */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+          <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100/50 shadow-sm flex items-center gap-5">
+            <div className="p-4 bg-indigo-50 text-indigo-600 rounded-2xl">
+              <HiOutlineDocumentText size={28} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">
+                Documentos
+              </p>
+              <h3 className="text-2xl font-black text-slate-800">
+                {facturasUnificadas.length}
+              </h3>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100/50 shadow-sm flex items-center gap-5 md:col-span-3 relative overflow-hidden group">
+            <div className="p-4 bg-emerald-50 text-emerald-600 rounded-2xl z-10">
+              <HiOutlineCash size={28} />
+            </div>
+            <div className="z-10 flex-1">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                Total Inversión (Vista Actual)
+              </p>
+              <h3 className="text-3xl font-black text-slate-800">
+                <span className="text-emerald-500 mr-1">$</span>
+                {totalCostosActuales.toLocaleString("es-VE", {
+                  minimumFractionDigits: 2,
+                })}
+              </h3>
+            </div>
+            <HiOutlineCash className="absolute -right-10 -bottom-10 text-slate-50 size-48 opacity-50 group-hover:scale-110 transition-transform duration-700" />
+          </div>
+        </div>
+
+        {/* TABLA SECTION */}
+        <div className="bg-white rounded-[3rem] border border-slate-100 shadow-[0_40px_100px_rgba(0,0,0,0.04)] overflow-hidden backdrop-blur-sm">
+          <DataTable
+            data={facturasUnificadas}
+            columns={columns}
+            loading={isLoading}
+            onView={(item) => setSelectedItem(item)}
+            emptyTitle="Sin resultados"
+            emptyDescription="Ajusta los filtros o busca otro término para encontrar lo que buscas."
+            renderFooter={() => (
+              <div className="bg-gradient-to-r from-slate-800 to-black text-white px-12 py-8 flex justify-between items-center relative">
+                <div className="relative z-10">
+                  <span className="text-[10px] font-black uppercase tracking-[0.4em] opacity-60 block mb-1">
+                    Balance Filtrado
+                  </span>
+                  <span className="text-sm font-bold opacity-40 uppercase tracking-widest">
+                    Total Facturado
+                  </span>
+                </div>
+                <div className="text-right relative z-10">
+                  <span className="text-3xl font-black tracking-tighter">
+                    ${" "}
+                    {totalCostosActuales.toLocaleString("es-VE", {
+                      minimumFractionDigits: 2,
+                    })}
+                  </span>
+                  <span className="text-sm font-bold ml-2 opacity-50">USD</span>
+                </div>
+              </div>
+            )}
+          />
+        </div>
+      </div>
+
+      <DetalleFacturaModal
+        isOpen={!!selectedItem}
+        onClose={() => setSelectedItem(null)}
+        data={selectedItem}
+      />
+    </DashboardLayout>
+  );
+}
+
+function SelectFilter({ value, onChange, options, icon }: any) {
+  return (
+    <div className="relative flex items-center">
+      <div className="absolute left-4 z-10 text-gray-400 pointer-events-none">
+        {icon}
+      </div>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="appearance-none pl-11 pr-10 py-3.5 bg-white border border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-xs font-black uppercase tracking-widest text-gray-700 cursor-pointer hover:bg-gray-50 shadow-sm"
+      >
+        {options.map((opt: any) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+      <div className="absolute right-4 pointer-events-none text-gray-400">
+        <RiArrowDownSLine />
+      </div>
+    </div>
+  );
+}

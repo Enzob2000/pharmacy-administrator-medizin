@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { VentasTotales } from "@/features/ventasTotales/types/ventasTotales.constans";
+import { VentasTotales } from "@/features/general/ventasTotales/types/ventasTotales.constans";
 
 interface VentasState {
   ventasGlobales: VentasTotales[];

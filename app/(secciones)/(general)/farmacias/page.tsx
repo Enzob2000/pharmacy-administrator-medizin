@@ -1,0 +1,141 @@
+"use client";
+
+import { useState, useCallback, useRef } from "react";
+import { DataTable } from "@/components/shared/dataTable/dataTable";
+import DashboardLayout from "@/components/ui/layout/layout";
+import {
+  columns,
+  Farmacia,
+} from "@/features/general/farmacias/types/farmacias.constants";
+import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
+import { VerFarmaciaModal } from "@/features/general/farmacias/components/VerFarmaciaModal";
+import { useApiQuery } from "@/hooks/useApi";
+import { RiRestartLine } from "react-icons/ri";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import api from "@/lib/axios";
+import { DeleteConfirmDialog } from "@/components/shared/modals/DeleteConfirmDialog";
+import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
+import { useAuthStore } from "@/store/useAuthStore";
+
+export default function FarmaciasPage() {
+  const { profile } = useAuthStore();
+  const queryClient = useQueryClient();
+  const [filters, setFilters] = useState({});
+  const [isAddingPharmacy, setIsAddingPharmacy] = useState(false);
+  const [selectedPharmacy, setSelectedPharmacy] = useState<any>(null);
+  const resetFiltersRef = useRef<(() => void) | null>(null);
+  const [notification, setNotification] = useState<{
+    show: boolean;
+    type: "success" | "error";
+    title: string;
+    message: string;
+  }>({ show: false, type: "success", title: "", message: "" });
+
+  const [deleteDialog, setDeleteDialog] = useState<{
+    show: boolean;
+    id: string | null;
+    name: string;
+  }>({ show: false, id: null, name: "" });
+
+  const groupId = useAuthStore((state) => state.profile?.id_group);
+
+  const { data, isLoading, error, refetch } = useApiQuery<Farmacia[]>(
+    ["farmacias", groupId],
+    `/admin/Pharmacy/searchpharmacyforgroup/${groupId}`,
+  );
+
+  const { mutate: deletePharmacy, isPending: isDeleting } = useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/admin/Pharmacy/deletepharmacy/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["farmacias"] });
+      setNotification({
+        show: true,
+        type: "success",
+        title: "Farmacia Eliminada",
+        message: "La farmacia ha sido eliminada correctamente.",
+      });
+      setDeleteDialog({ show: false, id: null, name: "" });
+    },
+    onError: (err: any) => {
+      setNotification({
+        show: true,
+        type: "error",
+        title: "Error",
+        message:
+          err.response?.data?.message || "No se pudo eliminar la farmacia.",
+      });
+    },
+  });
+
+  const handleDelete = (item: Farmacia) => {
+    setDeleteDialog({ show: true, id: item.id_pharmacy, name: item.name });
+  };
+
+  const handleFilterChange = useCallback((newFilters: any) => {
+    setFilters((prev) => {
+      if (JSON.stringify(prev) === JSON.stringify(newFilters)) return prev;
+      return newFilters;
+    });
+  }, []);
+
+  return (
+    <DashboardLayout>
+      <div className="p-4 md:p-10">
+        <DataTable
+          data={data || []}
+          loading={isLoading}
+          error={error}
+          columns={columns}
+          onView={(item) => setSelectedPharmacy(item)}
+          onEdit={(item: any) => console.log("Editando", item.name)}
+          onDelete={handleDelete}
+          filterComponent={
+            <FilterGeneral
+              onFilterChange={handleFilterChange}
+              // onResetRef={(fn) => {
+              //   resetFiltersRef.current = fn;
+              // }}
+            />
+          }
+          externalFilters={filters}
+          // onResetFilters={() => resetFiltersRef.current?.()}
+          emptyTitle="No se encontraron farmacias"
+          emptyDescription="Intenta ajustar los filtros o añade una nueva farmacia"
+          actions={[
+            {
+              label: "Refrescar",
+              icon: <RiRestartLine size={20} />,
+              onClick: () => refetch(),
+              className: "bg-emerald-500 text-white hover:bg-emerald-600",
+            },
+          ]}
+        />
+
+        <VerFarmaciaModal
+          isOpen={!!selectedPharmacy}
+          onClose={() => setSelectedPharmacy(null)}
+          data={selectedPharmacy}
+        />
+
+        <DeleteConfirmDialog
+          isOpen={deleteDialog.show}
+          title="Eliminar Farmacia"
+          itemName={deleteDialog.name}
+          onClose={() => setDeleteDialog({ show: false, id: null, name: "" })}
+          onConfirm={() => deleteDialog.id && deletePharmacy(deleteDialog.id)}
+          isLoading={isDeleting}
+        />
+
+        <NotificationDialog
+          isOpen={notification.show}
+          type={notification.type}
+          title={notification.title}
+          message={notification.message}
+          onClose={() => setNotification((prev) => ({ ...prev, show: false }))}
+        />
+      </div>
+    </DashboardLayout>
+  );
+}
