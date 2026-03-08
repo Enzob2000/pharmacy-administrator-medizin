@@ -8,6 +8,7 @@ import { MENU_ITEMS } from "@/components/ui/sidebar/menuConstants";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useAuthStore } from "@/store/useAuthStore";
 import { FaCircleNotch } from "react-icons/fa";
+import { useViewStore } from "@/store/useViewStore";
 
 interface LayoutProps {
   children: ReactNode;
@@ -43,13 +44,25 @@ export default function DashboardLayout({ children }: LayoutProps) {
   const showSpinner =
     status === "loading" || !isHydrated || isSyncing || isRecovering;
 
-  // Función para buscar el nombre de la sección activa de forma recursiva (o plana)
+  // 1. Consumimos el estado global del toggle
+  const { view } = useViewStore();
+
+  // Función para buscar el nombre de la sección activa de forma de forma dinámica
   const getActiveSectionName = () => {
-    for (const item of MENU_ITEMS) {
+    const {
+      MENU_ITEMS: GESTION_ITEMS,
+    } = require("@/components/ui/sidebar/menuConstants");
+    const {
+      MENU_ITEMS_CONTABLE,
+    } = require("@/components/ui/sidebar/menuConstansContable");
+    const currentItems =
+      view === "OPERATIVA" ? GESTION_ITEMS : MENU_ITEMS_CONTABLE;
+
+    for (const item of currentItems) {
       if (item.href === pathname) return item.name;
       if (item.children) {
         const activeChild = item.children.find(
-          (child) => child.href === pathname,
+          (child: any) => child.href === pathname,
         );
         if (activeChild) return activeChild.name;
       }

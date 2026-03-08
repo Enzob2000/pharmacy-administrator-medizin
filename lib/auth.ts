@@ -81,6 +81,7 @@ export const authOptions: NextAuthOptions = {
               // CAPTURAMOS EL ID DEL GRUPO AQUÍ
               id_group: String(data.grouppharmacy?.id || user?.id_group || ""),
               name_group: String(data.grouppharmacy?.name_group || ""),
+              pharmacies: data.grouppharmacy?.sucursales || [],
               accessToken: data.token,
               refreshToken: data.refresh_token,
               accessTokenExpires: Date.now() + (data.expires_in || 3600) * 1000,
@@ -124,6 +125,7 @@ export const authOptions: NextAuthOptions = {
             role: user.rol,
             id_group: String(data.grouppharmacy?.id || user.id_group || ""),
             name_group: String(data.grouppharmacy?.name_group || ""),
+            pharmacies: data.grouppharmacy?.sucursales || [],
             accessToken: data.token,
             refreshToken: data.refresh_token,
             accessTokenExpires: Date.now() + (data.expires_in || 3600) * 1000,
@@ -151,6 +153,7 @@ export const authOptions: NextAuthOptions = {
             id_group: (user as any).id_group,
             name_group: (user as any).name_group,
             id_user: (user as any).id_user,
+            pharmacies: (user as any).pharmacies,
           },
         };
       }

@@ -7,6 +7,9 @@ import RegistrarSimpleGastoModal from "@/features/contable/gastos/components/gen
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery } from "@/hooks/useApi";
 
+import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { RiAddLine } from "react-icons/ri";
+
 export default function HonorariosPage() {
   const [isAdding, setIsAdding] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
@@ -35,14 +38,16 @@ export default function HonorariosPage() {
   );
 
   const columns = [
-    { header: "NOMBRE", key: "nombre" },
+    { header: "NOMBRE", key: "nombre", align: "left" as const },
     {
       header: "MONTO",
       key: "monto",
+      align: "right" as const,
       render: (item: any) => (
         <div className="text-right font-bold text-gray-600">
           {(item.monto || 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
           })}{" "}
           USD
         </div>
@@ -51,41 +56,48 @@ export default function HonorariosPage() {
   ];
 
   const renderFooter = () => (
-    <div className="flex justify-between items-center px-6 py-2 bg-[#0061FF] text-white rounded-b-xl">
-      <span className="text-[11px] font-black uppercase tracking-widest">
-        Total
-      </span>
-      <span className="text-[14px] font-bold">
-        {total.toLocaleString(undefined, { minimumFractionDigits: 2 })} USD
+    <div className="flex justify-between items-center px-8 py-5 bg-[#0061FF] text-white">
+      <div className="flex flex-col">
+        <span className="text-[10px] font-black uppercase opacity-70 tracking-tighter">
+          Total Acumulado
+        </span>
+        <span className="text-xs font-bold uppercase">Honorarios del mes</span>
+      </div>
+      <span className="text-2xl font-black">
+        ${" "}
+        {total.toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
       </span>
     </div>
   );
 
   return (
     <DashboardLayout>
-      <div className="p-8">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h2 className="text-xl font-bold text-blue-600">Honorarios</h2>
-            <p className="text-xs text-gray-400">
-              {selectedPharmacy?.name || "Seleccione farmacia"}
-            </p>
-          </div>
+      <div className="p-8 md:p-12 animate-in fade-in duration-500">
+        <PageHeader title="Honorarios" pharmacyName={selectedPharmacy?.name}>
           <button
             onClick={() => setIsAdding(true)}
             disabled={!selectedPharmacy}
-            className="bg-blue-600 text-white hover:bg-blue-700 rounded-full px-8 py-2.5 font-bold text-sm flex items-center gap-2 shadow-lg active:scale-95 transition-all disabled:opacity-50"
+            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
-            <span className="text-xl">+</span> Agregar
+            <RiAddLine
+              className="group-hover:rotate-90 transition-transform duration-300"
+              size={20}
+            />
+            Agregar
           </button>
-        </div>
+        </PageHeader>
 
-        <div className="max-w-xl">
+        <div className="max-w-2xl bg-white rounded-3xl shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden">
           <DataTable
             data={honorariosData}
             columns={columns}
             renderFooter={renderFooter}
             loading={isLoading}
+            emptyTitle="Sin honorarios"
+            emptyDescription="No hay honorarios profesionales registrados."
           />
         </div>
       </div>
@@ -95,7 +107,6 @@ export default function HonorariosPage() {
         onClose={() => setIsAdding(false)}
         title="Honorario"
         queryKey="honorarios"
-        // Este es el sufijo que se unirá a /admin/reportes/{id_doc}
         apiEndpoint="/gastos/honorario"
       />
     </DashboardLayout>

@@ -67,12 +67,19 @@ export default function GastosAdministrativosPage() {
   ];
 
   const renderFooter = (total: number) => (
-    <div className="flex justify-between items-center px-6 py-2 bg-[#0061FF] text-white rounded-b-xl">
-      <span className="text-[11px] font-black uppercase tracking-widest">
-        Total
-      </span>
-      <span className="text-[14px] font-bold">
-        {total.toLocaleString(undefined, { minimumFractionDigits: 2 })} USD
+    <div className="flex justify-between items-center px-8 py-5 bg-[#0061FF] text-white">
+      <div className="flex flex-col">
+        <span className="text-[10px] font-black uppercase opacity-70 tracking-tighter">
+          Total Acumulado
+        </span>
+        <span className="text-xs font-bold uppercase">Mes Actual</span>
+      </div>
+      <span className="text-2xl font-black">
+        ${" "}
+        {total.toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
       </span>
     </div>
   );
@@ -97,29 +104,37 @@ export default function GastosAdministrativosPage() {
           </button>
         </PageHeader>
 
-        <div className="space-y-12">
-          <div className="max-w-xl">
-            <h3 className="text-sm font-bold text-gray-700 mb-4 uppercase tracking-tighter">
-              Sueldos
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          <div className="flex flex-col">
+            <h3 className="text-xs font-black text-blue-600 uppercase tracking-[0.2em] mb-4 ml-2">
+              Sueldos Administrativos
             </h3>
-            <DataTable
-              data={sueldosData}
-              columns={columns}
-              renderFooter={() => renderFooter(totalSueldos)}
-              loading={isLoading}
-            />
+            <div className="bg-white rounded-[2rem] shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden">
+              <DataTable
+                data={sueldosData}
+                columns={columns}
+                renderFooter={() => renderFooter(totalSueldos)}
+                loading={isLoading}
+                emptyTitle="Sin sueldos"
+                emptyDescription="No hay sueldos administrativos registrados."
+              />
+            </div>
           </div>
 
-          <div className="max-w-xl">
-            <h3 className="text-sm font-bold text-gray-700 mb-4 uppercase tracking-tighter">
-              Vacaciones
+          <div className="flex flex-col">
+            <h3 className="text-xs font-black text-blue-600 uppercase tracking-[0.2em] mb-4 ml-2">
+              Pago de Vacaciones
             </h3>
-            <DataTable
-              data={vacacionesData}
-              columns={columns}
-              renderFooter={() => renderFooter(totalVacaciones)}
-              loading={isLoading}
-            />
+            <div className="bg-white rounded-[2rem] shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden">
+              <DataTable
+                data={vacacionesData}
+                columns={columns}
+                renderFooter={() => renderFooter(totalVacaciones)}
+                loading={isLoading}
+                emptyTitle="Sin vacaciones"
+                emptyDescription="No hay pagos de vacaciones registrados."
+              />
+            </div>
           </div>
         </div>
       </div>

@@ -38,7 +38,9 @@ export default function RegistrarRetencionModal({
   });
 
   const [formData, setFormData] = useState({
+    nombre: "",
     tipo: "retencion-ivss",
+    customTipo: "",
     monto: "",
   });
 
@@ -46,24 +48,25 @@ export default function RegistrarRetencionModal({
 
   const handleContinue = () => {
     if (!selectedPharmacy?.id) return alert("Seleccione farmacia");
+    if (!formData.nombre) return alert("Ingrese el nombre de la retención");
     if (!formData.monto) return alert("Ingrese el monto");
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
     const id_doc = `${selectedPharmacy.id}_${periodo}`;
 
-    // Construcción del endpoint dinámico
-    const endpoint = `/admin/reportes/${id_doc}/pasivos/${formData.tipo}`;
+    // Determinamos el tipo: si es "Otro", usamos customTipo
+    const tipoFinal =
+      formData.tipo === "otro" ? formData.customTipo : formData.tipo;
 
-    // Obtenemos el nombre legible para el payload basado en el selector
-    const nombreLegible =
-      TIPOS.find((t) => t.value === formData.tipo)?.label || "";
+    if (!tipoFinal) return alert("Especifique el tipo de retención");
 
     mutate(
       {
-        url: endpoint,
+        url: `/admin/reportes/${id_doc}/pasivos/retencion`,
         body: {
-          nombre: nombreLegible,
+          nombre: formData.nombre,
+          tipo: tipoFinal,
           monto: parseFloat(formData.monto),
         },
       },
@@ -76,7 +79,12 @@ export default function RegistrarRetencionModal({
             title: "¡Registro Exitoso!",
             message: "La retención ha sido guardada correctamente.",
           });
-          setFormData({ tipo: "retencion-ivss", monto: "" });
+          setFormData({
+            nombre: "",
+            tipo: "retencion-ivss",
+            customTipo: "",
+            monto: "",
+          });
         },
         onError: (err: any) => {
           setNotification({
@@ -90,6 +98,11 @@ export default function RegistrarRetencionModal({
       },
     );
   };
+
+  const tipoOptions = [
+    ...TIPOS,
+    { value: "otro", label: "Otro (Especificar)" },
+  ];
 
   return (
     <>
@@ -105,12 +118,26 @@ export default function RegistrarRetencionModal({
       >
         <div className="space-y-6">
           <div className="flex flex-col gap-5">
+            <FormInput
+              label="Descripción / Nombre: *"
+              placeholder="Ej: Retención ISLR"
+              value={formData.nombre}
+              onChange={(v) => setFormData({ ...formData, nombre: v })}
+            />
             <FormSelect
               label="Institución / Tipo: *"
-              options={TIPOS}
+              options={tipoOptions}
               value={formData.tipo}
               onChange={(v) => setFormData({ ...formData, tipo: v })}
             />
+            {formData.tipo === "otro" && (
+              <FormInput
+                label="Especifique Tipo: *"
+                placeholder="Ej: RETENCION-ESPECIAL"
+                value={formData.customTipo}
+                onChange={(v) => setFormData({ ...formData, customTipo: v })}
+              />
+            )}
             <FormInput
               label="Monto Retenido ($): *"
               placeholder="0.00"

@@ -10,6 +10,9 @@ import { HiOutlineDocumentText } from "react-icons/hi";
 import { CgSpinnerTwo } from "react-icons/cg";
 import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
 
+import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { RiAddLine } from "react-icons/ri";
+
 export default function ImpuestosPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
@@ -40,66 +43,74 @@ export default function ImpuestosPage() {
   );
 
   const columns = [
-    { header: "DESCRIPCIÓN", key: "nombre" },
+    { header: "DESCRIPCIÓN", key: "nombre", align: "left" as const },
     {
       header: "MONTO A PAGAR",
       key: "monto",
+      align: "right" as const,
       render: (item: any) => (
-        <div className="text-right font-black text-blue-900">
+        <div className="text-right font-bold text-gray-600">
           ${" "}
           {(Number(item.monto) || 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
-          })}
+            maximumFractionDigits: 2,
+          })}{" "}
+          USD
         </div>
       ),
     },
   ];
 
+  const renderFooter = () => (
+    <div className="flex justify-between items-center px-8 py-5 bg-[#0061FF] text-white">
+      <div className="flex flex-col">
+        <span className="text-[10px] font-black uppercase opacity-70 tracking-tighter">
+          Total Acumulado
+        </span>
+        <span className="text-xs font-bold uppercase">Impuestos por pagar</span>
+      </div>
+      <span className="text-2xl font-black">
+        ${" "}
+        {total.toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </span>
+    </div>
+  );
+
   return (
     <DashboardLayout>
-      <div className="p-8 animate-in fade-in duration-500">
-        <div className="flex justify-between items-end mb-8">
-          <div className="animate-in slide-in-from-left duration-500">
-            <h2 className="text-3xl font-black text-gray-800 tracking-tight">
-              Impuestos por Pagar
-            </h2>
-            <p className="text-sm font-medium text-blue-500 uppercase tracking-widest flex items-center gap-2">
-              <span className="opacity-70">Farmacia:</span>{" "}
-              {selectedPharmacy?.name || "Sin farmacia seleccionada"}
-            </p>
-          </div>
+      <div className="p-8 md:p-12 animate-in fade-in duration-500">
+        <PageHeader
+          title="Impuestos por Pagar"
+          pharmacyName={selectedPharmacy?.name}
+        >
           <button
             onClick={() => setIsAdding(true)}
             disabled={!selectedPharmacy}
-            className="bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-8 py-3 font-bold text-sm flex items-center gap-2 shadow-lg active:scale-95 transition-all disabled:opacity-50"
+            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
-            + Nuevo Impuesto
+            <RiAddLine
+              className="group-hover:rotate-90 transition-transform duration-300"
+              size={20}
+            />
+            Nuevo Impuesto
           </button>
-        </div>
+        </PageHeader>
 
         <div className="max-w-2xl bg-white rounded-3xl shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden relative">
           <DataTable
             data={impuestosData}
             columns={columns}
             loading={isLoading}
-            renderFooter={() => (
-              <div className="flex justify-between items-center px-8 py-5 bg-[#0061FF] text-white font-bold text-lg">
-                <span className="text-xs uppercase opacity-80 tracking-widest">
-                  Total Impuestos
-                </span>
-                <span>
-                  ${" "}
-                  {total.toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                  })}
-                </span>
-              </div>
-            )}
+            renderFooter={renderFooter}
+            emptyTitle="Sin impuestos"
+            emptyDescription="No se encontraron registros de impuestos por pagar."
           />
         </div>
       </div>
 
-      {/* Asumiendo que existe o se creará este modal, si no, se puede usar uno genérico */}
       <RegistrarImpuestoModal
         isOpen={isAdding}
         onClose={() => setIsAdding(false)}

@@ -11,6 +11,8 @@ import {
   ItemFinanciero,
 } from "@/features/contable/types/activos.constans";
 
+import { PageHeader } from "@/components/shared/layout/PageHeader";
+
 export default function GastosBancariosPage() {
   const [isAdding, setIsAdding] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
@@ -46,14 +48,16 @@ export default function GastosBancariosPage() {
   );
 
   const columns = [
-    { header: "NOMBRE DEL BANCO", key: "banco" },
+    { header: "NOMBRE DEL BANCO", key: "banco", align: "left" as const },
     {
       header: "MONTO",
       key: "monto",
+      align: "right" as const,
       render: (item: any) => (
         <div className="text-right font-bold text-gray-600">
           {(item.monto || 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
           })}{" "}
           USD
         </div>
@@ -62,59 +66,71 @@ export default function GastosBancariosPage() {
   ];
 
   const renderFooter = (total: number) => (
-    <div className="flex justify-between items-center px-6 py-2 bg-[#0061FF] text-white rounded-b-xl">
-      <span className="text-[11px] font-black uppercase tracking-widest">
-        Total
-      </span>
-      <span className="text-[14px] font-bold">
-        {total.toLocaleString(undefined, { minimumFractionDigits: 2 })} USD
+    <div className="flex justify-between items-center px-8 py-5 bg-[#0061FF] text-white">
+      <div className="flex flex-col">
+        <span className="text-[10px] font-black uppercase opacity-70 tracking-tighter">
+          Total Acumulado
+        </span>
+        <span className="text-xs font-bold uppercase">Mes Actual</span>
+      </div>
+      <span className="text-2xl font-black">
+        ${" "}
+        {total.toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
       </span>
     </div>
   );
 
   return (
     <DashboardLayout>
-      <div className="p-8 animate-in fade-in duration-500">
-        <div className="flex justify-between items-end mb-8">
-          <div className="animate-in slide-in-from-left duration-500">
-            <h2 className="text-3xl font-black text-gray-800 tracking-tight">
-              Gastos Bancarios
-            </h2>
-            <p className="text-sm font-medium text-blue-500 uppercase tracking-widest flex items-center gap-2">
-              <span className="opacity-70">Farmacia:</span>{" "}
-              {selectedPharmacy?.name || "Sin farmacia seleccionada"}
-            </p>
-          </div>
+      <div className="p-8 md:p-12 animate-in fade-in duration-500">
+        <PageHeader
+          title="Gastos Bancarios"
+          pharmacyName={selectedPharmacy?.name}
+        >
           <button
             onClick={() => setIsAdding(true)}
             disabled={!selectedPharmacy}
-            className="bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-8 py-3 font-bold text-sm flex items-center gap-2 shadow-lg active:scale-95 transition-all disabled:opacity-50"
+            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
-            + Agregar Gasto
+            <span className="text-xl group-hover:rotate-90 transition-transform duration-300">
+              +
+            </span>{" "}
+            Agregar Gasto
           </button>
-        </div>
+        </PageHeader>
 
-        <div className="space-y-12">
-          <div className="max-w-xl">
-            <h3 className="text-sm font-bold text-gray-700 mb-4">Comisiones</h3>
-            <div className="bg-white rounded-3xl shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden relative">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          <div className="flex flex-col">
+            <h3 className="text-xs font-black text-blue-600 uppercase tracking-[0.2em] mb-4 ml-2">
+              Comisiones Bancarias
+            </h3>
+            <div className="bg-white rounded-[2rem] shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden">
               <DataTable
                 data={comisionesData}
                 columns={columns}
                 renderFooter={() => renderFooter(totalComisiones)}
                 loading={isLoading}
+                emptyTitle="Sin comisiones"
+                emptyDescription="No hay comisiones registradas."
               />
             </div>
           </div>
 
-          <div className="max-w-xl">
-            <h3 className="text-sm font-bold text-gray-700 mb-4">Intereses</h3>
-            <div className="bg-white rounded-3xl shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden relative">
+          <div className="flex flex-col">
+            <h3 className="text-xs font-black text-blue-600 uppercase tracking-[0.2em] mb-4 ml-2">
+              Intereses Bancarios
+            </h3>
+            <div className="bg-white rounded-[2rem] shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden">
               <DataTable
                 data={interesesData}
                 columns={columns}
                 renderFooter={() => renderFooter(totalIntereses)}
                 loading={isLoading}
+                emptyTitle="Sin intereses"
+                emptyDescription="No hay intereses registrados."
               />
             </div>
           </div>

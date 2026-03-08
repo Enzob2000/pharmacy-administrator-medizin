@@ -74,63 +74,52 @@ export default function UserNavbar({
           <HiMenuAlt2 size={22} />
         </button>
 
-        <div className="flex items-center gap-3">
-          {/* SELECTOR DE FARMACIA PREMIUM */}
+        <div className="flex items-center gap-2">
+          {/* SELECTOR DE FARMACIA */}
           <div className="relative">
-            {/* Botón: En móvil es un círculo compacto, en escritorio es el selector ancho */}
+            {/* ── BOTÓN ── */}
             <button
               onClick={() => setIsPharmacyOpen(!isPharmacyOpen)}
-              className="flex items-center justify-center lg:justify-start gap-0 lg:gap-2.5 p-2 lg:px-4 lg:py-2.5 bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 text-slate-700 rounded-xl lg:rounded-[14px] shadow-sm transition-all font-bold text-sm min-w-fit lg:min-w-[190px] group"
+              className="flex items-center gap-2 p-2 lg:px-4 lg:py-2.5 bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 text-slate-700 rounded-xl lg:rounded-[14px] shadow-sm transition-all font-bold text-sm group"
             >
-              {/* Icono: Siempre visible */}
               <div className="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg group-hover:bg-indigo-200 transition-colors shrink-0">
                 <HiOfficeBuilding size={16} />
               </div>
-
-              {/* Texto: Totalmente oculto en móvil (hidden), visible desde LG */}
-              <span className="hidden lg:block truncate lg:max-w-[250px] text-sm">
+              <span className="hidden lg:block truncate max-w-[160px] xl:max-w-[220px]">
                 {selectedPharmacy?.name || "Sucursal"}
               </span>
-
-              {/* Chevron: Oculto en móvil para mantener la limpieza */}
               <HiChevronDown
-                className={`hidden lg:block text-slate-400 size-4 ml-auto transition-transform duration-300 ${
-                  isPharmacyOpen ? "rotate-180" : ""
-                }`}
+                className={`hidden lg:block text-slate-400 size-4 transition-transform duration-200 ${isPharmacyOpen ? "rotate-180" : ""}`}
               />
             </button>
 
             {isPharmacyOpen && (
               <>
-                {/* Overlay con desenfoque para móvil (estilo iOS) */}
+                {/* ── OVERLAY ── */}
                 <div
-                  className="fixed inset-0 z-40 bg-slate-900/10 backdrop-blur-sm lg:bg-transparent lg:backdrop-blur-none"
+                  className="fixed inset-0 z-[200]"
                   onClick={() => setIsPharmacyOpen(false)}
                 />
 
-                {/* Dropdown: Modal inferior en móvil, menú desplegable en escritorio */}
-                <div className="fixed inset-x-4 bottom-6 lg:absolute lg:inset-auto lg:left-0 lg:mt-3 w-auto lg:w-72 bg-white border border-slate-100 rounded-[24px] lg:rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] lg:shadow-[0_20px_50px_rgba(0,0,0,0.15)] overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-8 lg:slide-in-from-top-2 duration-300">
-                  <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-                    <p className="lg:hidden text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
-                      Seleccionar Sucursal
-                    </p>
+                {/* ── PANEL DESKTOP: dropdown absolute ── */}
+                <div className="hidden lg:block absolute top-full left-0 mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] overflow-hidden z-[201]">
+                  <div className="p-3 border-b border-slate-100">
                     <div className="relative">
                       <HiSearch
                         className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                        size={16}
+                        size={15}
                       />
                       <input
                         type="text"
                         placeholder="Buscar farmacia..."
-                        className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all"
+                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:border-indigo-400 transition-all"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         autoFocus
                       />
                     </div>
                   </div>
-
-                  <div className="max-h-[50vh] lg:max-h-[280px] overflow-y-auto p-2 space-y-1 custom-scrollbar">
+                  <div className="max-h-[260px] overflow-y-auto p-2">
                     {filteredPharmacies.length > 0 ? (
                       filteredPharmacies.map((pharmacy) => (
                         <button
@@ -140,28 +129,122 @@ export default function UserNavbar({
                             setIsPharmacyOpen(false);
                             setSearchQuery("");
                           }}
-                          className={`w-full flex items-center justify-between px-4 py-3.5 lg:py-2.5 rounded-xl text-sm transition-all ${
+                          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-all ${
                             selectedPharmacy?.id === pharmacy.id
-                              ? "bg-indigo-50 text-indigo-600 font-bold"
+                              ? "bg-indigo-600 text-white font-semibold"
                               : "text-slate-600 hover:bg-slate-50"
                           }`}
                         >
-                          <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex items-center gap-2.5">
                             <div
-                              className={`w-2 h-2 rounded-full flex-shrink-0 ${selectedPharmacy?.id === pharmacy.id ? "bg-indigo-600 animate-pulse" : "bg-slate-200"}`}
+                              className={`w-2 h-2 rounded-full ${selectedPharmacy?.id === pharmacy.id ? "bg-white" : "bg-slate-300"}`}
                             />
                             <span className="truncate">{pharmacy.name}</span>
                           </div>
                           {selectedPharmacy?.id === pharmacy.id && (
-                            <div className="size-1.5 bg-indigo-600 rounded-full" />
+                            <HiOfficeBuilding
+                              size={14}
+                              className="opacity-70 shrink-0"
+                            />
                           )}
                         </button>
                       ))
                     ) : (
-                      <div className="py-10 text-center text-slate-400 text-xs italic">
-                        No hay resultados
-                      </div>
+                      <p className="py-6 text-center text-slate-400 text-xs italic">
+                        Sin resultados
+                      </p>
                     )}
+                  </div>
+                </div>
+
+                {/* ── PANEL MOBILE: modal centrado fijo ── */}
+                <div className="lg:hidden fixed inset-0 top-80 z-[201] flex items-center justify-center pointer-events-none">
+                  <div className="pointer-events-auto w-[88%] max-w-[360px] bg-white rounded-[28px] shadow-[0_25px_60px_rgba(0,0,0,0.35)] overflow-hidden">
+                    {/* Header */}
+                    <div className="flex items-center justify-between px-6 pt-6 pb-4">
+                      <div>
+                        <p className="text-[10px] font-black text-indigo-500 uppercase tracking-widest">
+                          Seleccionar
+                        </p>
+                        <h3 className="text-xl font-black text-slate-800 mt-0.5">
+                          Sucursal
+                        </h3>
+                      </div>
+                      <button
+                        onClick={() => setIsPharmacyOpen(false)}
+                        className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200 transition-colors font-black text-lg"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    {/* Search */}
+                    <div className="px-4 pb-3 border-b border-slate-100">
+                      <div className="relative">
+                        <HiSearch
+                          className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                          size={17}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Buscar farmacia..."
+                          className="w-full pl-11 pr-4 py-3.5 bg-slate-50 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400/30 transition-all"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          autoFocus
+                        />
+                      </div>
+                    </div>
+
+                    {/* List */}
+                    <div className="max-h-[40vh] overflow-y-auto p-3 space-y-1">
+                      {filteredPharmacies.length > 0 ? (
+                        filteredPharmacies.map((pharmacy) => (
+                          <button
+                            key={pharmacy.id}
+                            onClick={() => {
+                              setSelectedPharmacy(pharmacy);
+                              setIsPharmacyOpen(false);
+                              setSearchQuery("");
+                            }}
+                            className={`w-full flex items-center justify-between px-4 py-4 rounded-2xl text-sm transition-all ${
+                              selectedPharmacy?.id === pharmacy.id
+                                ? "bg-indigo-600 text-white font-bold"
+                                : "text-slate-700 hover:bg-slate-50 active:bg-slate-100"
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`w-2.5 h-2.5 rounded-full ${selectedPharmacy?.id === pharmacy.id ? "bg-white" : "bg-slate-200"}`}
+                              />
+                              <span className="truncate font-semibold">
+                                {pharmacy.name}
+                              </span>
+                            </div>
+                            {selectedPharmacy?.id === pharmacy.id && (
+                              <HiOfficeBuilding
+                                size={16}
+                                className="opacity-70 shrink-0"
+                              />
+                            )}
+                          </button>
+                        ))
+                      ) : (
+                        <p className="py-10 text-center text-slate-400 text-xs italic">
+                          Sin resultados
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Footer */}
+                    <div className="p-4 border-t border-slate-100">
+                      <button
+                        onClick={() => setIsPharmacyOpen(false)}
+                        className="w-full py-3.5 bg-slate-100 text-slate-600 font-black text-xs uppercase tracking-widest rounded-[18px] active:scale-95 transition-all"
+                      >
+                        Cerrar
+                      </button>
+                    </div>
                   </div>
                 </div>
               </>

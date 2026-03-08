@@ -122,7 +122,7 @@ export default function SueldosPage() {
         </PageHeader>
 
         <div className="flex items-center justify-between mb-6 border-b border-gray-100">
-          <div className="flex gap-2">
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide whitespace-nowrap -mb-px">
             <button
               onClick={() => setActiveTab("sueldo")}
               className={`pb-4 px-6 text-sm font-bold transition-all flex items-center gap-2 ${
@@ -151,7 +151,7 @@ export default function SueldosPage() {
             </button>
           </div>
           {(isSwitching || isLoading) && (
-            <div className="pb-4 pr-4">
+            <div className="pb-4 pr-4 flex-shrink-0">
               <CgSpinnerTwo className="animate-spin text-blue-600" size={24} />
             </div>
           )}

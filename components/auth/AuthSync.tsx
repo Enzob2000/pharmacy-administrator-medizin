@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useAuthStore } from "@/store/useAuthStore";
+import { usePharmacyStore } from "@/store/usePharmaciesStore";
 
 export default function AuthSync() {
   const { data: session, status } = useSession();
@@ -10,6 +11,14 @@ export default function AuthSync() {
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const profile = useAuthStore((state) => state.profile);
   const isHydrated = useAuthStore((state) => state.isHydrated);
+
+  const setPharmacies = usePharmacyStore((state: any) => state.setPharmacies);
+  const setSelectedPharmacy = usePharmacyStore(
+    (state: any) => state.setSelectedPharmacy,
+  );
+  const selectedPharmacy = usePharmacyStore(
+    (state: any) => state.selectedPharmacy,
+  );
 
   // 1. Sincronizacion inicial desde NextAuth
   useEffect(() => {
@@ -19,9 +28,9 @@ export default function AuthSync() {
 
     if (status === "authenticated" && session?.user) {
       const storedProfile = useAuthStore.getState().profile;
-      const sessAccessToken = (session as any).accessToken || "";
-      const sessRefreshToken = (session as any).refreshToken || "";
+      const sessPharmacies = (session.user as any).pharmacies || [];
 
+      // Sincronizar Perfil
       if (!storedProfile || storedProfile.email !== session.user.email) {
         setProfile({
           id: session.user.id || "",
@@ -34,10 +43,29 @@ export default function AuthSync() {
           name_group: (session.user as any).name_group || "",
         });
       }
+
+      // Sincronizar Farmacias del Grupo
+      if (sessPharmacies.length > 0) {
+        setPharmacies(sessPharmacies);
+
+        // Si no hay farmacia seleccionada, poner la primera por defecto
+        if (!selectedPharmacy) {
+          setSelectedPharmacy(sessPharmacies[0]);
+        }
+      }
     } else if (status === "unauthenticated") {
       clearAuth();
     }
-  }, [session, status, setProfile, clearAuth, isHydrated]);
+  }, [
+    session,
+    status,
+    setProfile,
+    clearAuth,
+    isHydrated,
+    setPharmacies,
+    setSelectedPharmacy,
+    selectedPharmacy,
+  ]);
 
   return null;
 }

@@ -7,11 +7,14 @@ import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery } from "@/hooks/useApi";
 import RegistrarPrestacionModal from "@/features/contable/pasivos/components/prestaciones-sociales/components/RegistrarPrestacionSocialModal";
 
+import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { RiAddLine } from "react-icons/ri";
+
 export default function PrestacionesSocialesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
-  // 1. Generar el ID del documento para el periodo actual (como en tu JSON: 2026_03)
+  // 1. Generar el ID del documento para el periodo actual
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
   const id_doc = selectedPharmacy?.id
@@ -24,8 +27,7 @@ export default function PrestacionesSocialesPage() {
     { enabled: !!id_doc },
   );
 
-  // 2. CORRECCIÓN DE ACCESO:
-  // Según tu JSON: data -> pasivos -> prestaciones_sociales
+  // 2. Extraer prestaciones sociales del reporte
   const prestacionesData = useMemo(() => {
     return data?.pasivos?.prestaciones_sociales || [];
   }, [data]);
@@ -43,66 +45,73 @@ export default function PrestacionesSocialesPage() {
     {
       header: "NOMBRE",
       key: "nombre",
-      className:
-        "text-[10px] font-black text-[#0061FF] uppercase tracking-tighter py-5 px-10",
+      align: "left" as const,
     },
     {
       header: "MONTO",
       key: "monto",
+      align: "right" as const,
       render: (item: any) => (
-        <span className="font-bold text-gray-700">
+        <div className="text-right font-bold text-gray-600">
           ${" "}
           {Number(item.monto).toLocaleString(undefined, {
             minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
           })}{" "}
           USD
-        </span>
+        </div>
       ),
-      className: "py-5 px-10 text-right",
     },
   ];
+
+  const renderFooter = () => (
+    <div className="flex justify-between items-center px-8 py-5 bg-[#0061FF] text-white">
+      <div className="flex flex-col">
+        <span className="text-[10px] font-black uppercase opacity-70 tracking-tighter">
+          Total Acumulado
+        </span>
+        <span className="text-xs font-bold uppercase">
+          Prestaciones Sociales
+        </span>
+      </div>
+      <span className="text-2xl font-black">
+        ${" "}
+        {total.toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </span>
+    </div>
+  );
 
   return (
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
-        <div className="flex justify-between items-end mb-10">
-          <div className="animate-in slide-in-from-left duration-500">
-            <h2 className="text-3xl font-black text-gray-800 tracking-tight">
-              Prestaciones Sociales
-            </h2>
-            <p className="text-sm font-bold text-[#0061FF] uppercase tracking-widest mt-1">
-              {selectedPharmacy?.name || "Seleccione Farmacia"}
-            </p>
-          </div>
-
+        <PageHeader
+          title="Prestaciones Sociales"
+          pharmacyName={selectedPharmacy?.name}
+        >
           <button
             onClick={() => setIsAdding(true)}
             disabled={!selectedPharmacy}
-            className="bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm shadow-xl shadow-blue-500/20 active:scale-95 transition-all disabled:opacity-50"
+            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
-            + Agregar Prestación
+            <RiAddLine
+              className="group-hover:rotate-90 transition-transform duration-300"
+              size={20}
+            />
+            Agregar
           </button>
-        </div>
+        </PageHeader>
 
-        <div className="max-w-2xl bg-white rounded-[32px] shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden">
+        <div className="max-w-2xl bg-white rounded-3xl shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden relative">
           <DataTable
             data={prestacionesData}
             columns={columns}
             loading={isLoading}
-            emptyTitle="No hay prestaciones sociales"
-            emptyDescription="No se encontraron registros para este periodo."
-            renderFooter={() => (
-              <div className="bg-[#5D7CFF] text-white px-10 py-4 flex justify-between items-center font-black text-xs uppercase tracking-widest">
-                <span>Total Acumulado</span>
-                <span className="text-base font-black">
-                  ${" "}
-                  {total.toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                  })}{" "}
-                  USD
-                </span>
-              </div>
-            )}
+            renderFooter={renderFooter}
+            emptyTitle="Sin prestaciones"
+            emptyDescription="No se encontraron registros de prestaciones sociales."
           />
         </div>
       </div>
