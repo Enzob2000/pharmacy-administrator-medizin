@@ -86,6 +86,7 @@ export default function AuthSync() {
       }
     } else if (status === "unauthenticated") {
       clearAuth();
+      return;
     }
   }, [
     session,

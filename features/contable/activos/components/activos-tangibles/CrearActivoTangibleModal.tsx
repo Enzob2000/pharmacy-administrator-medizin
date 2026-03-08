@@ -8,7 +8,7 @@ import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 
-export default function RegistrarActivoTangibleModal({
+export default function CrearActivoTangibleModal({
   isOpen,
   onClose,
 }: {

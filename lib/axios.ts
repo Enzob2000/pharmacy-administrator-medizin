@@ -29,6 +29,8 @@ const processQueue = (error: any, token: string | null = null) => {
 api.interceptors.request.use(
   async (config) => {
     const session = await getSession();
+    const isLoginPage =
+      typeof window !== "undefined" && window.location.pathname === "/";
 
     if (
       (session as any)?.error === "RefreshAccessTokenError" ||
@@ -54,7 +56,7 @@ api.interceptors.request.use(
 
           const data = await resp.json();
 
-          if (data && (data.token || data.access_token)) {
+          if (data && (data.token || data.access_token) && !isLoginPage) {
             const result = await signIn("credentials", {
               isDirectLogin: "true",
               userData: JSON.stringify({
@@ -134,8 +136,10 @@ api.interceptors.response.use(
       try {
         const session = await getSession();
         const refreshToken = (session as any)?.refreshToken;
+        const isLoginPage =
+          typeof window !== "undefined" && window.location.pathname === "/";
 
-        if (refreshToken) {
+        if (refreshToken && !isLoginPage) {
           // 1. Pedimos el token al backend (Browser-side fetch)
           const resp = await fetch(
             `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh-token`,
