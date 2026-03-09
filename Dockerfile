@@ -19,10 +19,14 @@ COPY . .
 
 # --- INYECCIÓN DE VARIABLES PARA NEXT_PUBLIC ---
 # Railway pasará estos valores durante el build si los tienes en el panel
+
+# Solo para que Next.js no explote al compilar:
+ARG NEXTAUTH_URL="https://farma.medizins.com" 
+ARG NEXTAUTH_SECRET="dummy_secret_para_compilar" 
+ARG AUTH_TRUST_HOST="true"
+
+# Esta SÍ debe ser real si la usas en el navegador (NEXT_PUBLIC)
 ARG NEXT_PUBLIC_API_URL
-ARG NEXTAUTH_URL
-ARG NEXTAUTH_SECRET
-ARG AUTH_TRUST_HOST
 
 
 # Los convertimos en variables de entorno para que Next.js los vea al compilar
