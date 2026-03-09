@@ -24,10 +24,7 @@ COPY . .
 ARG NEXTAUTH_URL="https://farma.medizins.com" 
 ARG NEXTAUTH_SECRET="dummy_secret_para_compilar" 
 ARG AUTH_TRUST_HOST="true"
-
-# Esta SÍ debe ser real si la usas en el navegador (NEXT_PUBLIC)
-ARG NEXT_PUBLIC_API_URL
-
+ARG NEXT_PUBLIC_API_URL="https://medizins.com"
 
 # Los convertimos en variables de entorno para que Next.js los vea al compilar
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
