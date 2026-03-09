@@ -55,8 +55,14 @@ api.interceptors.request.use(
           }
 
           const data = await resp.json();
+          const profile = useAuthStore.getState().profile;
 
-          if (data && (data.token || data.access_token) && !isLoginPage) {
+          if (
+            data &&
+            (data.token || data.access_token) &&
+            !isLoginPage &&
+            profile
+          ) {
             const result = await signIn("credentials", {
               isDirectLogin: "true",
               userData: JSON.stringify({
@@ -67,7 +73,7 @@ api.interceptors.request.use(
             });
 
             if (result?.ok) {
-              // console.log("[Axios] Sesión inyectada con éxito");
+              // // console.log("[Axios] Sesión inyectada con éxito");
               const newSession = await getSession();
               const newToken = (newSession as any)?.accessToken;
               if (newToken) {
@@ -90,9 +96,9 @@ api.interceptors.request.use(
 
     // --- GLOBAL REQUEST LOGGER ---
     const fullUrl = `${config.baseURL || ""}${config.url}`;
-    console.log(`[Axios Request] ${config.method?.toUpperCase()} ${fullUrl}`);
+    // console.log(`[Axios Request] ${config.method?.toUpperCase()} ${fullUrl}`);
     if (config.data) {
-      console.log(`[Axios Body]`, JSON.stringify(config.data, null, 2));
+      // console.log(`[Axios Body]`, JSON.stringify(config.data, null, 2));
     }
 
     if (token) {
@@ -138,8 +144,9 @@ api.interceptors.response.use(
         const refreshToken = (session as any)?.refreshToken;
         const isLoginPage =
           typeof window !== "undefined" && window.location.pathname === "/";
+        const profile = useAuthStore.getState().profile;
 
-        if (refreshToken && !isLoginPage) {
+        if (refreshToken && !isLoginPage && profile) {
           // 1. Pedimos el token al backend (Browser-side fetch)
           const resp = await fetch(
             `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh-token`,
@@ -218,7 +225,7 @@ api.interceptors.response.use(
               periodo: `${year}-${month}-01T00:00:00Z`,
             };
 
-            console.log("[Axios] Generando reporte con payload:", payload);
+            // console.log("[Axios] Generando reporte con payload:", payload);
 
             // Intentar el POST para crear el reporte
             await api.post("/admin/reportes", payload);

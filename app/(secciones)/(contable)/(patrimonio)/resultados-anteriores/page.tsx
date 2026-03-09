@@ -35,7 +35,7 @@ export default function ResultadosAnterioresPage() {
     return data?.patrimonio?.resultados_anteriores || [];
   }, [data]);
 
-  console.log(resultadosData);
+  // // console.log(resultadosData);
 
   return (
     <DashboardLayout>

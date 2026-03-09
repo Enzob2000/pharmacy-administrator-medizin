@@ -8,9 +8,9 @@ export default function LogoutButton({ className }: { className?: string }) {
   const clearAuth = useAuthStore((state) => state.clearAuth);
 
   const handleLogout = async () => {
+    localStorage.removeItem("startedSession");
     clearAuth();
-    await signOut({ redirect: false });
-    window.location.href = "/";
+    await signOut({ callbackUrl: "/" });
   };
 
   return (

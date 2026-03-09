@@ -95,7 +95,7 @@ export default function DashboardLayout({ children }: LayoutProps) {
   }
 
   if (status === "unauthenticated") {
-    console.log("[Layout] Sesión inválida. Redirigiendo a login.");
+    // console.log("[Layout] Sesión inválida. Redirigiendo a login.");
     router.replace("/");
     return null;
   }

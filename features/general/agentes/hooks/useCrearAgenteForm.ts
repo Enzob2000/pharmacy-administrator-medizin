@@ -76,10 +76,10 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
       .filter((opt) => opt.value !== "");
   }, [pharmacies]);
 
-  // console.log("[AGENT_DEBUG] Profile:", profile);
-  // console.log("[AGENT_DEBUG] Pharmacies raw:", pharmacies);
-  // console.log("[AGENT_DEBUG] Pharmacy options:", pharmacyOptions);
-  // console.log("[AGENT_DEBUG] Current id_pharmacy:", formData.id_pharmacy);
+  // // console.log("[AGENT_DEBUG] Profile:", profile);
+  // // console.log("[AGENT_DEBUG] Pharmacies raw:", pharmacies);
+  // // console.log("[AGENT_DEBUG] Pharmacy options:", pharmacyOptions);
+  // // console.log("[AGENT_DEBUG] Current id_pharmacy:", formData.id_pharmacy);
 
   useEffect(() => {
     if (!isOpen) {
@@ -137,7 +137,7 @@ export function useCrearAgenteForm(isOpen: boolean, onClose: () => void) {
         role: data.role,
       };
 
-      console.log("[AGENT_DEBUG] Payload:", JSON.stringify(payload, null, 2));
+      // console.log("[AGENT_DEBUG] Payload:", JSON.stringify(payload, null, 2));
 
       await api.post("/admin/Agent/create", payload);
     },

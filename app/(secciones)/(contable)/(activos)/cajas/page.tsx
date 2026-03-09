@@ -88,7 +88,7 @@ export default function CajaPage() {
       periodo: isoDate,
     };
 
-    console.log(">>> ENVIANDO PAYLOAD:", payload);
+    // // console.log(">>> ENVIANDO PAYLOAD:", payload);
 
     createReport(
       {
@@ -97,7 +97,7 @@ export default function CajaPage() {
       },
       {
         onSuccess: (response) => {
-          console.log(">>> RESPUESTA API EXITOSA:", response);
+          // // console.log(">>> RESPUESTA API EXITOSA:", response);
           setNotification({
             show: true,
             type: "success",

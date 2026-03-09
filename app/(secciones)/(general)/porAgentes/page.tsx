@@ -73,9 +73,9 @@ export default function PorAgentePage() {
     },
   );
 
-  // console.log("Stats Request Body GroupID:", groupId);
-  // console.log("Stats Response Data:", data);
-  // console.log(JSON.stringify(data, null, 2));
+  // // console.log("Stats Request Body GroupID:", groupId);
+  // // console.log("Stats Response Data:", data);
+  // // console.log(JSON.stringify(data, null, 2));
 
   // 4. Query para el reporte por agentes (Cards)
   const agentDateRange = useMemo(
@@ -96,7 +96,7 @@ export default function PorAgentePage() {
       },
     );
 
-  console.log(JSON.stringify(agentReports, null, 2));
+  // console.log(JSON.stringify(agentReports, null, 2));
 
   // 5. Handlers de filtrado
   const handleTempFilterChange = useCallback((newFilters: any) => {

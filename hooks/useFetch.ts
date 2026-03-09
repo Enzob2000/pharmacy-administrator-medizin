@@ -35,7 +35,7 @@ export function useFetchData<T = any>(
         const response: AxiosResponse<T> = await api.get(urlToUse, {
           params: paramsOverride || options.params,
         });
-        console.log(`[useFetch] GET ${urlToUse} Response:`, response.data);
+        // console.log(`[useFetch] GET ${urlToUse} Response:`, response.data);
         setData(response.data);
         return response.data;
       } catch (err) {

@@ -1,7 +1,7 @@
 import React from "react";
 import { ApiText } from "@/features/general/grupos/components/ApiText";
 
-// 1. Interfaz fiel a los datos que recibes del console.log
+// 1. Interfaz fiel a los datos que recibes del // console.log
 export interface Agente {
   id: string;
   agentUsername: string; // "pepe"

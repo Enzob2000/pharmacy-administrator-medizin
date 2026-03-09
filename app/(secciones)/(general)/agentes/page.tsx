@@ -111,7 +111,7 @@ export default function AgentesPage() {
           error={error}
           columns={columns}
           // onView={(item) => setSelectedAgent(item)}
-          // onEdit={(item: any) => console.log("Editando", item.name)}
+          // onEdit={(item: any) => // console.log("Editando", item.name)}
           onDelete={handleDelete}
           filterComponent={
             <FilterGeneral

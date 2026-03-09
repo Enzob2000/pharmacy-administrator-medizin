@@ -103,7 +103,7 @@ export default function VentasTotalesPage() {
   }, [data, profile?.id_group, setVentasGlobales]);
 
   // Console log para desarrollo
-  console.log("Rate detectado:", currentRate);
+  // console.log("Rate detectado:", currentRate);
 
   // Handlers de filtrado
   const handleTempFilterChange = useCallback((newFilters: any) => {

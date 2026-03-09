@@ -52,9 +52,9 @@ export default function UserNavbar({
   const handleLogout = async () => {
     setIsProfileOpen(false);
     try {
+      localStorage.removeItem("startedSession");
       clearAuth();
-      await signOut({ redirect: false });
-      window.location.href = "/";
+      await signOut({ callbackUrl: "/" });
     } catch (error) {
       console.error("Logout Error:", error);
     }

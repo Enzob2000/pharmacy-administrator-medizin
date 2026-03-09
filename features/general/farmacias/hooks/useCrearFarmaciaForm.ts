@@ -219,7 +219,7 @@ export function useCrearFarmaciaForm(isOpen: boolean, onClose: () => void) {
         })),
       };
 
-      console.log("[PHARMACY PAYLOAD]:", pharmacyPayload);
+      // console.log("[PHARMACY PAYLOAD]:", pharmacyPayload);
 
       try {
         await api.post("/admin/Pharmacy/createpharmacy", pharmacyPayload);
