@@ -24,12 +24,13 @@ ARG NEXTAUTH_URL
 ARG NEXTAUTH_SECRET
 ARG AUTH_TRUST_HOST
 
+
 # Los convertimos en variables de entorno para que Next.js los vea al compilar
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXTAUTH_URL=$NEXTAUTH_URL
 ENV NEXTAUTH_SECRET=$NEXTAUTH_SECRET
 ENV AUTH_TRUST_HOST=$AUTH_TRUST_HOST
-ENV NEXT_TELEMETRY_DISABLED 1
+ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN pnpm run build
 
@@ -37,8 +38,8 @@ RUN pnpm run build
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-ENV NODE_ENV production
-ENV NEXT_TELEMETRY_DISABLED 1
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
 # Volvemos a declarar las variables de entorno para el tiempo de ejecución (Runtime)
 ARG NEXT_PUBLIC_API_URL
