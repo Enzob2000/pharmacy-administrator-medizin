@@ -36,7 +36,7 @@ export default function Sidebar({
   // 1. Consumimos el estado global del toggle
   const { view } = useViewStore();
 
-  // 2. Determinamos qué menú mostrar basado en el estado (Gestion o Contable)
+  // 2. Determinamos qué menú mostrar basado en el estado (Gestion o Contable/Administrativo/Seniat)
   const currentMenuItems = useMemo(() => {
     return (
       view === "OPERATIVA" ? GESTION_ITEMS : MENU_ITEMS_CONTABLE
@@ -126,8 +126,8 @@ export default function Sidebar({
               >
                 <div
                   className={`${
-                    view === "CONTABLE"
-                      ? "bg-gray-50/40 pb-1 border-l-2 border-gray-100 ml-9 my-1" // Estilo compacto para Contabilidad
+                    view !== "OPERATIVA"
+                      ? "bg-gray-50/40 pb-1 border-l-2 border-gray-100 ml-9 my-1" // Estilo compacto para Contabilidad/Admin/Seniat
                       : "bg-gray-50/50 pb-2" // Estilo original para Gestión
                   }`}
                 >
@@ -153,13 +153,13 @@ export default function Sidebar({
                             if (window.innerWidth < 1024) closeSidebar();
                           }}
                           className={`relative flex items-center w-full text-left transition-all duration-200 cursor-pointer ${
-                            view === "CONTABLE"
+                            view !== "OPERATIVA"
                               ? `pl-4 py-2 gap-3 ${isChildActive ? "text-primary font-bold" : "text-slate-500 hover:text-slate-900"}`
                               : `pl-10 py-4 gap-5 font-semibold text-base md:text-md ${isChildActive ? "text-primary bg-primary/5" : "text-gray-700 hover:bg-gray-100/50 hover:text-gray-900"}`
                           }`}
                         >
-                          {/* Elemento Visual Izquierdo: Punto para Contabilidad, Icono para Gestión */}
-                          {view === "CONTABLE" ? (
+                          {/* Elemento Visual Izquierdo: Punto para Contabilidad/Admin/Seniat, Icono para Gestión */}
+                          {view !== "OPERATIVA" ? (
                             <div
                               className={`w-1 h-1 rounded-full transition-all ${
                                 isChildActive
@@ -176,7 +176,7 @@ export default function Sidebar({
                           )}
 
                           <span
-                            className={`${view === "CONTABLE" ? "text-[13px] leading-tight" : ""}`}
+                            className={`${view !== "OPERATIVA" ? "text-[13px] leading-tight" : ""}`}
                           >
                             {child.name}
                           </span>

@@ -14,7 +14,6 @@ export default function ActivosCorrientesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
-  // Periodo actual (YYYY_MM) e ID directo
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
   const id_doc = selectedPharmacy?.id;
@@ -25,27 +24,29 @@ export default function ActivosCorrientesPage() {
     { enabled: !!id_doc },
   );
 
-  // Extraemos las 3 secciones de activos corrientes
-  const corrientes = useMemo(() => {
-    return (
-      data?.activos?.activos_corrientes || {
-        isrl: [],
-        iva_debito: [],
-        iva_credito: [],
-      }
-    );
+  const secciones = useMemo(() => {
+    const corrientes = data?.activos?.activos_corrientes;
+    return {
+      // Filtramos el array de ISRL por nombre o subcategoría según devuelva tu API
+      isrl_retencion:
+        corrientes?.isrl?.filter((i) => i.nombre.includes("RETEN")) || [],
+      isrl_anticipo:
+        corrientes?.isrl?.filter((i) => i.nombre.includes("ANTICIP")) || [],
+      iva_debito: corrientes?.iva_debito || [],
+      iva_credito: corrientes?.iva_credito || [],
+    };
   }, [data]);
 
-  const isrlColumns = [
-    { header: "NOMBRE", key: "nombre", align: "left" as const },
+  const moneyColumns = [
+    { header: "CONCEPTO", key: "nombre", align: "left" as const },
     {
       header: "MONTO ($)",
       key: "monto",
       align: "right" as const,
       render: (item: any) => (
-        <div className="font-bold text-gray-600">
+        <div className="font-bold text-gray-700">
           ${" "}
-          {Number(item.monto).toLocaleString(undefined, {
+          {Number(item.monto || item.iva_a_declarar).toLocaleString(undefined, {
             minimumFractionDigits: 2,
           })}
         </div>
@@ -55,83 +56,56 @@ export default function ActivosCorrientesPage() {
 
   const ivaColumns = [
     { header: "BASE IMPONIBLE", key: "base_imponible", align: "left" as const },
-    {
-      header: "IVA A DECLARAR",
-      key: "iva_a_declarar",
-      align: "right" as const,
-      render: (item: any) => (
-        <div className="font-bold text-gray-600">
-          ${" "}
-          {Number(item.iva_a_declarar).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-          })}
-        </div>
-      ),
-    },
+    ...moneyColumns.slice(1),
   ];
 
   return (
     <DashboardLayout>
       <div className="flex-1 p-8 md:p-12 overflow-y-auto animate-in fade-in duration-500">
         <PageHeader
-          title="Activos Corrientes"
+          title="Impuestos / Activos Corrientes"
           pharmacyName={selectedPharmacy?.name}
         >
           <button
             onClick={() => setIsAdding(true)}
             disabled={!selectedPharmacy}
-            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
+            className="bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-8 py-4 font-bold text-sm flex items-center gap-3 shadow-lg active:scale-95 disabled:opacity-50 transition-all"
           >
-            <RiAddLine
-              className="group-hover:rotate-90 transition-transform duration-300"
-              size={20}
-            />
-            Agregar Impuesto
+            <RiAddLine size={20} />
+            Registrar ISLR
           </button>
         </PageHeader>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {isLoading ? (
-            <div className="col-span-full flex justify-center p-20 text-blue-400 animate-pulse font-bold">
-              Cargando reportes...
+            <div className="col-span-full text-center p-20 text-blue-500 font-bold animate-pulse">
+              Cargando datos...
             </div>
           ) : (
             <>
-              <div className="space-y-4">
-                <h3 className="text-blue-600 font-bold text-sm uppercase tracking-widest px-2">
-                  Reporte
-                </h3>
-                <DataTable
-                  data={corrientes.isrl}
-                  columns={isrlColumns}
-                  loading={false}
-                  emptyTitle="No hay registros de ISRL"
-                />
-              </div>
+              {/* Sección ISRL */}
+              <SeccionTabla
+                title="ISLR Retenido"
+                data={secciones.isrl_retencion}
+                columns={moneyColumns}
+              />
+              <SeccionTabla
+                title="ISLR Anticipo"
+                data={secciones.isrl_anticipo}
+                columns={moneyColumns}
+              />
 
-              <div className="space-y-4">
-                <h3 className="text-blue-600 font-bold text-sm uppercase tracking-widest px-2">
-                  IVA Débito
-                </h3>
-                <DataTable
-                  data={corrientes.iva_debito}
-                  columns={ivaColumns}
-                  loading={false}
-                  emptyTitle="No hay registros de IVA Débito"
-                />
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="text-blue-600 font-bold text-sm uppercase tracking-widest px-2">
-                  IVA Crédito
-                </h3>
-                <DataTable
-                  data={corrientes.iva_credito}
-                  columns={ivaColumns}
-                  loading={false}
-                  emptyTitle="No hay registros de IVA Crédito"
-                />
-              </div>
+              {/* Sección IVA */}
+              <SeccionTabla
+                title="IVA Débito (Ventas)"
+                data={secciones.iva_debito}
+                columns={ivaColumns}
+              />
+              <SeccionTabla
+                title="IVA Crédito (Compras)"
+                data={secciones.iva_credito}
+                columns={ivaColumns}
+              />
             </>
           )}
         </div>
@@ -142,5 +116,21 @@ export default function ActivosCorrientesPage() {
         onClose={() => setIsAdding(false)}
       />
     </DashboardLayout>
+  );
+}
+
+function SeccionTabla({ title, data, columns }: any) {
+  return (
+    <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-4">
+      <h3 className="text-blue-600 font-black text-xs uppercase tracking-widest flex items-center gap-2">
+        <span className="w-2 h-2 bg-blue-500 rounded-full" /> {title}
+      </h3>
+      <DataTable
+        data={data}
+        columns={columns}
+        loading={false}
+        emptyTitle={`Sin registros de ${title}`}
+      />
+    </div>
   );
 }

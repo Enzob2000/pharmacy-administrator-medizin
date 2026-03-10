@@ -31,7 +31,7 @@ export default function UserNavbar({
   const { profile, clearAuth } = useAuthStore();
   const { pharmacies, selectedPharmacy, setSelectedPharmacy } =
     usePharmacyStore();
-  const { view, toggleView } = useViewStore();
+  const { view, setView } = useViewStore();
 
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const [isPermisosOpen, setIsPermisosOpen] = useState<boolean>(false);
@@ -299,29 +299,60 @@ export default function UserNavbar({
 
       {/* SECCIÓN DERECHA: TOGGLE VISTAS + PERFIL */}
       <div className="flex items-center gap-2 md:gap-4">
-        {/* TOGGLE DE VISTAS (GESTIÓN / CONTABLE) */}
+        {/* TOGGLE DE VISTAS (GESTIÓN / ADMINISTRATIVO / CONTABLE / SENIAT) */}
         <div className="flex bg-slate-100 p-1.5 rounded-[16px] border border-slate-200 shadow-inner">
           <button
-            onClick={() => view !== "OPERATIVA" && toggleView()}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all duration-300 ${
+            onClick={() => view !== "OPERATIVA" && setView("OPERATIVA")}
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
               view === "OPERATIVA"
                 ? "bg-white text-indigo-600 shadow-md"
-                : "text-slate-500 hover:text-slate-700"
+                : "text-slate-500 hover:text-slate-700 font-bold"
             }`}
+            title="Gestión Operativa"
           >
-            <HiOutlineBriefcase size={16} />
-            <span className="hidden md:block">Gestión</span>
+            <HiOutlineBriefcase size={14} />
+            <span className="hidden xl:block">Gestión</span>
           </button>
+
           <button
-            onClick={() => view !== "CONTABLE" && toggleView()}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all duration-300 ${
-              view === "CONTABLE"
-                ? "bg-[#4f86f7] text-white shadow-md"
-                : "text-slate-500 hover:text-slate-700"
+            onClick={() =>
+              view !== "ADMINISTRATIVO" && setView("ADMINISTRATIVO")
+            }
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
+              view === "ADMINISTRATIVO"
+                ? "bg-[#0061FF] text-white shadow-md"
+                : "text-slate-500 hover:text-slate-700 font-bold"
             }`}
+            title="Administrativo (Full)"
           >
-            <HiOutlineCalculator size={16} />
-            <span className="hidden md:block">Contable</span>
+            <HiOutlineCalculator size={14} />
+            <span className="hidden xl:block">Adm.</span>
+          </button>
+
+          <button
+            onClick={() => view !== "CONTABLE" && setView("CONTABLE")}
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
+              view === "CONTABLE"
+                ? "bg-slate-700 text-white shadow-md"
+                : "text-slate-500 hover:text-slate-700 font-bold"
+            }`}
+            title="Contable (Lectura)"
+          >
+            <HiOutlineCalculator size={14} />
+            <span className="hidden xl:block">Cont.</span>
+          </button>
+
+          <button
+            onClick={() => view !== "SENIAT" && setView("SENIAT")}
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
+              view === "SENIAT"
+                ? "bg-rose-600 text-white shadow-md"
+                : "text-slate-500 hover:text-slate-700 font-bold"
+            }`}
+            title="Seniat (Prueba)"
+          >
+            <HiOutlineCalculator size={14} />
+            <span className="hidden xl:block">Seniat</span>
           </button>
         </div>
 

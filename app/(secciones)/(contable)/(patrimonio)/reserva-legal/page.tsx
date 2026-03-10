@@ -10,6 +10,7 @@ import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { RiAddLine } from "react-icons/ri";
 
 export default function ReservaLegalPage() {
   const [isAdding, setIsAdding] = useState(false);
@@ -65,12 +66,13 @@ export default function ReservaLegalPage() {
           <button
             onClick={() => setIsAdding(true)}
             disabled={!selectedPharmacy}
-            className="group relative bg-gradient-to-br from-[#0061FF] to-[#60EFFF] text-white rounded-2xl px-10 py-5 font-black text-xs uppercase tracking-[0.2em] shadow-[0_20px_40px_rgba(0,97,255,0.3)] hover:shadow-[0_25px_50px_rgba(0,97,255,0.4)] active:scale-95 transition-all duration-300 disabled:opacity-50 overflow-hidden"
+            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
-            <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-            <span className="relative flex items-center gap-3">
-              <span className="text-xl">+</span> Agregar Reserva
-            </span>
+            <RiAddLine
+              className="group-hover:rotate-90 transition-transform duration-300"
+              size={20}
+            />
+            Agregar Reserva Legal
           </button>
         </PageHeader>
 

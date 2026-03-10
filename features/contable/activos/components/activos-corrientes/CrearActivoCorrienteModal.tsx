@@ -8,10 +8,10 @@ import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 
-const TIPOS_ACTIVOS = [
-  { value: "isrl", label: "ISRL" },
-  { value: "iva-debito", label: "IVA DÉBITO" },
-  { value: "iva-credito", label: "IVA CRÉDITO" },
+// Solo opciones de ISRL según lo solicitado
+const TIPOS_ISRL = [
+  { value: "islr-retenido", label: "ISLR RETENIDO" },
+  { value: "islr-anticipo", label: "ISLR ANTICIPO" },
 ];
 
 export default function RegistrarActivoCorrienteModal({
@@ -24,53 +24,42 @@ export default function RegistrarActivoCorrienteModal({
   const queryClient = useQueryClient();
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
-  const [notification, setNotification] = useState<{
-    show: boolean;
-    type: "success" | "error";
-    title: string;
-    message: string;
-    autoClose: boolean;
-  }>({
+  const [notification, setNotification] = useState({
     show: false,
-    type: "success",
+    type: "success" as "success" | "error",
     title: "",
     message: "",
-    autoClose: true,
   });
 
   const [formData, setFormData] = useState({
-    tipo: "",
-    nombre: "",
+    tipo: "isrl-retenido",
     monto: "",
   });
 
   const { mutate, isPending } = useApiMutation("post", "");
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id) return;
-    if (!formData.tipo || !formData.monto || !formData.nombre) {
-      alert("Por favor rellena todos los campos");
+    if (!selectedPharmacy?.id || !formData.monto) {
+      alert("Por favor ingrese el monto");
       return;
     }
 
     const date = new Date();
     const id_doc = `${selectedPharmacy.id}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-    // Estructura de payload varía según si es ISRL o IVA
-    const payload =
-      formData.tipo === "isrl"
-        ? {
-            nombre: formData.nombre.toUpperCase(),
-            monto: parseFloat(formData.monto),
-          }
-        : {
-            base_imponible: parseFloat(formData.nombre),
-            iva_a_declarar: parseFloat(formData.monto),
-          };
+    // El nombre se define automáticamente según el tipo seleccionado
+    const label =
+      formData.tipo === "isrl-retenido" ? "ISRL RETENIDO" : "ANTICIPO ISRL";
+
+    const payload = {
+      nombre: label,
+      monto: parseFloat(formData.monto),
+    };
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/activos/${formData.tipo}`,
+        // Se envía a la ruta genérica de isrl
+        url: `/admin/reportes/${id_doc}/activos/isrl`,
         body: payload,
       },
       {
@@ -80,18 +69,16 @@ export default function RegistrarActivoCorrienteModal({
             show: true,
             type: "success",
             title: "¡Registro Exitoso!",
-            message: "El activo corriente ha sido registrado.",
-            autoClose: true,
+            message: `Se ha registrado el ${label} correctamente.`,
           });
-          setFormData({ tipo: "", nombre: "", monto: "" });
+          setFormData({ tipo: "isrl-retenido", monto: "" });
         },
         onError: (err: any) => {
           setNotification({
             show: true,
             type: "error",
-            title: "Error de Servidor",
+            title: "Error",
             message: err.response?.data?.message || "No se pudo registrar.",
-            autoClose: false,
           });
         },
       },
@@ -103,44 +90,38 @@ export default function RegistrarActivoCorrienteModal({
       <MultiStepModal
         isOpen={isOpen}
         onClose={onClose}
-        title="Agregar Impuesto / Activo Corriente"
+        title="Registrar Impuesto ISRL"
         currentStep={1}
         totalSteps={1}
-        onBack={onClose}
         onContinue={handleContinue}
-        continueLabel="Registrar"
+        continueLabel="Registrar Monto"
         isSubmitting={isPending}
       >
-        <div className="space-y-6 animate-in fade-in duration-500">
-          <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
-            <p className="text-[10px] text-blue-500 font-bold uppercase">
-              Farmacia:
-            </p>
-            <p className="text-sm font-semibold">{selectedPharmacy?.name}</p>
+        <div className="space-y-6">
+          <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex justify-between items-center">
+            <div>
+              <p className="text-[10px] text-blue-500 font-bold uppercase tracking-tighter">
+                Farmacia Seleccionada
+              </p>
+              <p className="text-sm font-bold text-blue-900">
+                {selectedPharmacy?.name}
+              </p>
+            </div>
+            <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold">
+              $
+            </div>
           </div>
 
-          <div className="flex flex-col gap-5 max-w-md">
+          <div className="space-y-5">
             <FormSelect
-              label="Seleccione Tipo:"
-              options={TIPOS_ACTIVOS}
+              label="Tipo de Impuesto ISRL:"
+              options={TIPOS_ISRL}
               value={formData.tipo}
               onChange={(v: string) => setFormData({ ...formData, tipo: v })}
             />
+
             <FormInput
-              label={
-                formData.tipo === "isrl"
-                  ? "Nombre (Ej: ISLR RETENIDO):"
-                  : "Base Imponible ($):"
-              }
-              placeholder="Escriba aquí..."
-              type={formData.tipo === "isrl" ? "text" : "number"}
-              value={formData.nombre}
-              onChange={(v: string) => setFormData({ ...formData, nombre: v })}
-            />
-            <FormInput
-              label={
-                formData.tipo === "isrl" ? "Monto ($):" : "IVA a declarar ($):"
-              }
+              label="Monto del Impuesto ($):"
               placeholder="0.00"
               type="number"
               value={formData.monto}

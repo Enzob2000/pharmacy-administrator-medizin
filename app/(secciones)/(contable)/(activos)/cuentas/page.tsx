@@ -45,7 +45,7 @@ export default function CuentasPage() {
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
         <PageHeader
-          title="Gestión de Cuentas"
+          title="Cuentas por pagar"
           pharmacyName={selectedPharmacy?.name}
         >
           <button

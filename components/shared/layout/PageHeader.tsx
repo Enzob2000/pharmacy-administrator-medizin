@@ -3,6 +3,8 @@
 import React, { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+import { useViewStore } from "@/store/useViewStore";
+
 interface PageHeaderProps {
   title: string;
   pharmacyName?: string;
@@ -16,6 +18,11 @@ export function PageHeader({
   children,
   className,
 }: PageHeaderProps) {
+  const { view } = useViewStore();
+
+  // Determinamos si se deben mostrar las acciones (solo en GESTION y ADMINISTRATIVO)
+  const showActions = view === "OPERATIVA" || view === "ADMINISTRATIVO";
+
   return (
     <div
       className={cn(
@@ -42,7 +49,7 @@ export function PageHeader({
         </div>
       </div>
 
-      {children && (
+      {children && showActions && (
         <div className="w-full md:w-auto flex items-center gap-3 animate-in fade-in slide-in-from-right duration-1000 delay-200">
           {children}
         </div>
