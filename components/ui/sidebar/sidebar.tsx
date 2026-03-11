@@ -10,6 +10,8 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { signOut } from "next-auth/react";
 // Importamos el store del toggle
 import { useViewStore } from "@/store/useViewStore";
+import { clearAllStores } from "@/lib/clearAllStores";
+import { usePharmacyStore } from "@/store/usePharmaciesStore";
 
 interface SidebarProps {
   setActiveSection: () => void;
@@ -31,7 +33,6 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { clearAuth } = useAuthStore();
 
   // 1. Consumimos el estado global del toggle
   const { view } = useViewStore();
@@ -195,7 +196,7 @@ export default function Sidebar({
       <div className="p-10 border-t border-gray-50">
         <button
           onClick={() => {
-            clearAuth();
+            clearAllStores();
             signOut({ callbackUrl: "/" });
           }}
           className="flex items-center text-gray-500 hover:text-red-600 transition-colors group w-full font-medium gap-5 cursor-pointer"

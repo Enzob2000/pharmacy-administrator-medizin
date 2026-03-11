@@ -34,10 +34,11 @@ export function useDataTable<T, F extends Record<string, any>>(
   const [searchTerm, setSearchTerm] = useState("");
 
   // Logica de filtrado
-  const safeData = datos || [];
+  const safeData = Array.isArray(datos) ? datos : [];
 
   // Logica de filtrado
   const filteredData = useMemo(() => {
+    if (!Array.isArray(safeData)) return [];
     return safeData.filter((item) => {
       // 1. Busqueda global
       if (searchTerm && !searchInObject(item, searchTerm)) return false;

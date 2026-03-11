@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import DashboardLayout from "@/components/ui/layout/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarActivoCorrienteModal from "@/features/contable/activos/components/activos-corrientes/CrearActivoCorrienteModal";
@@ -24,16 +24,66 @@ export default function ActivosCorrientesPage() {
     { enabled: !!id_doc },
   );
 
+  const { data: data2, isLoading: isLoading2 } = useApiQuery<any>(
+    ["reporte-mensual", id_doc, periodoActual],
+    `/admin/reportes/${id_doc}_${periodoActual}/pasivos/impuesto`,
+    { enabled: !!id_doc },
+  );
+
+  console.log("DATOS", JSON.stringify(data2, null, 2));
+
+  // 1. Prueba de IVA Débito
+  const { data: resDebito, isLoading: loadingDebito } = useApiQuery<any>(
+    ["test-iva-debito", id_doc, periodoActual],
+    `/admin/reportes/${id_doc}_${periodoActual}/activos/iva-debito`,
+    {
+      method: "POST",
+      // body: {
+      //   base_imponible: 1000, // Monto de prueba
+      //   iva_a_declarar: 160, // Monto de prueba
+      // },
+      enabled: !!id_doc,
+    },
+  );
+
+  // 2. Prueba de IVA Crédito
+  const { data: resCredito, isLoading: loadingCredito } = useApiQuery<any>(
+    ["test-iva-credito", id_doc, periodoActual],
+    `/admin/reportes/${id_doc}_${periodoActual}/activos/iva-credito`,
+    {
+      method: "POST",
+      // body: {
+      //   base_imponible: 500, // Monto de prueba
+      //   iva_a_declarar: 80, // Monto de prueba
+      // },
+      enabled: !!id_doc,
+    },
+  );
+
+  // Monitoreo de resultados en consola
+  useEffect(() => {
+    if (resDebito) {
+      console.log("🚀 Resultado POST IVA Débito:", resDebito);
+    }
+    if (resCredito) {
+      console.log("🚀 Resultado POST IVA Crédito:", resCredito);
+    }
+  }, [resDebito, resCredito]);
+
   const secciones = useMemo(() => {
     const corrientes = data?.activos?.activos_corrientes;
+    const isrlList = Array.isArray(corrientes?.isrl) ? corrientes.isrl : [];
+
     return {
-      // Filtramos el array de ISRL por nombre o subcategoría según devuelva tu API
-      isrl_retencion:
-        corrientes?.isrl?.filter((i) => i.nombre.includes("RETEN")) || [],
+      isrl_retencion: isrlList.filter((i) => i.nombre?.includes("RETEN")) || [],
       isrl_anticipo:
-        corrientes?.isrl?.filter((i) => i.nombre.includes("ANTICIP")) || [],
-      iva_debito: corrientes?.iva_debito || [],
-      iva_credito: corrientes?.iva_credito || [],
+        isrlList.filter((i) => i.nombre?.includes("ANTICIP")) || [],
+      iva_debito: Array.isArray(corrientes?.iva_debito)
+        ? corrientes.iva_debito
+        : [],
+      iva_credito: Array.isArray(corrientes?.iva_credito)
+        ? corrientes.iva_credito
+        : [],
     };
   }, [data]);
 

@@ -7,6 +7,7 @@ interface ViewState {
   view: ViewType;
   setView: (view: ViewType) => void;
   toggleView: () => void; // Keeping it for backward compatibility if needed, but setView is preferred
+  resetView: () => void;
 }
 
 export const useViewStore = create<ViewState>()(
@@ -18,6 +19,7 @@ export const useViewStore = create<ViewState>()(
         set((state) => ({
           view: state.view === "OPERATIVA" ? "ADMINISTRATIVO" : "OPERATIVA",
         })),
+      resetView: () => set({ view: "OPERATIVA" }),
     }),
     {
       name: "view-storage", // Nombre en localStorage

@@ -56,12 +56,14 @@ api.interceptors.request.use(
 
           const data = await resp.json();
           const profile = useAuthStore.getState().profile;
+          const isLoggingOut = useAuthStore.getState().isLoggingOut;
 
           if (
             data &&
             (data.token || data.access_token) &&
             !isLoginPage &&
-            profile
+            profile &&
+            !isLoggingOut
           ) {
             const result = await signIn("credentials", {
               isDirectLogin: "true",
@@ -145,8 +147,9 @@ api.interceptors.response.use(
         const isLoginPage =
           typeof window !== "undefined" && window.location.pathname === "/";
         const profile = useAuthStore.getState().profile;
+        const isLoggingOut = useAuthStore.getState().isLoggingOut;
 
-        if (refreshToken && !isLoginPage && profile) {
+        if (refreshToken && !isLoginPage && profile && !isLoggingOut) {
           // 1. Pedimos el token al backend (Browser-side fetch)
           const resp = await fetch(
             `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh-token`,

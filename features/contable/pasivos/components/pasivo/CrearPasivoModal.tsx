@@ -54,8 +54,9 @@ export default function RegistrarPasivoModal({
 
     const payload = {
       nombre_empresa: formData.nombre.toUpperCase(),
-      monto: parseFloat(formData.monto),
-      pagado: false, // Por defecto al crear
+      monto_base: parseFloat(formData.monto),
+      saldo_pendiente: parseFloat(formData.monto),
+      pagado: false,
     };
 
     mutate(

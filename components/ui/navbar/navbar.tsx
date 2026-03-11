@@ -18,6 +18,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { signOut } from "next-auth/react";
 import { useViewStore } from "@/store/useViewStore";
+import { clearAllStores } from "@/lib/clearAllStores";
 
 interface UserNavbarProps {
   sectionName: string;
@@ -28,7 +29,7 @@ export default function UserNavbar({
   sectionName,
   toggleSidebar,
 }: UserNavbarProps) {
-  const { profile, clearAuth } = useAuthStore();
+  const { profile } = useAuthStore();
   const { pharmacies, selectedPharmacy, setSelectedPharmacy } =
     usePharmacyStore();
   const { view, setView } = useViewStore();
@@ -52,8 +53,7 @@ export default function UserNavbar({
   const handleLogout = async () => {
     setIsProfileOpen(false);
     try {
-      localStorage.removeItem("startedSession");
-      clearAuth();
+      clearAllStores();
       await signOut({ callbackUrl: "/" });
     } catch (error) {
       console.error("Logout Error:", error);

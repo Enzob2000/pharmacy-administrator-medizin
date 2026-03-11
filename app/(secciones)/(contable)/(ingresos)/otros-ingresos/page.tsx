@@ -23,15 +23,17 @@ export default function OtrosIngresosPage() {
     : null;
 
   // 2. Consumo de API real
-  const { data, isLoading } = useApiQuery<any>(
+  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
     ["reporte-ingresos", id_doc],
-    `/admin/reportes/${id_doc}/ingresos`,
+    `/admin/reportes/${id_doc}_${periodoActual}/pasivos/impuesto`,
     { enabled: !!id_doc },
   );
 
+  console.log("DATA", JSON.stringify(data, null, 2));
+
   // 3. Extraer la data específica del JSON
   const otrosIngresosData = useMemo(() => {
-    return data?.otros_ingresos || [];
+    return data?.ingresos.otros_ingresos || [];
   }, [data]);
 
   // 4. Cálculo de total dinámico

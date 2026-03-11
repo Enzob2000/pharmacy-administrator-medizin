@@ -1,92 +1,93 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { clearAllStores } from "@/lib/clearAllStores";
 import api from "@/lib/axios";
 
 export default function AuthSync() {
   const { data: session, status } = useSession();
-  const setProfile = useAuthStore((state) => state.setProfile);
-  const clearAuth = useAuthStore((state) => state.clearAuth);
-  const profile = useAuthStore((state) => state.profile);
-  const isHydrated = useAuthStore((state) => state.isHydrated);
+  const setProfile = useAuthStore((state: any) => state.setProfile);
+  const clearAuth = useAuthStore((state: any) => state.clearAuth);
+  const isHydrated = useAuthStore((state: any) => state.isHydrated);
 
   const setPharmacies = usePharmacyStore((state: any) => state.setPharmacies);
   const setSelectedPharmacy = usePharmacyStore(
     (state: any) => state.setSelectedPharmacy,
   );
-  const selectedPharmacy = usePharmacyStore(
-    (state: any) => state.selectedPharmacy,
+  const clearPharmacies = usePharmacyStore(
+    (state: any) => state.clearPharmacies,
   );
 
-  // 1. Sincronizacion inicial desde NextAuth
   useEffect(() => {
-    if (!isHydrated || status === "loading") {
-      return;
-    }
+    if (!isHydrated || status === "loading") return;
 
     if (status === "authenticated" && session?.user) {
       const storedProfile = useAuthStore.getState().profile;
-      const sessPharmacies = (session.user as any).pharmacies || [];
+      const sessUser = session.user as any;
 
-      // Sincronizar Perfil
-      if (!storedProfile || storedProfile.email !== session.user.email) {
+      const sessionEmail = sessUser.email;
+      const sessionGroupId = sessUser.id_group;
+      const sessPharmacies = sessUser.pharmacies || [];
+
+      // Only sync if the profile changed (new user or first login)
+      if (!storedProfile || storedProfile.email !== sessionEmail) {
+        console.log(
+          "[AuthSync] Nuevo usuario detectado, sincronizando perfil.",
+        );
+        clearPharmacies();
         setProfile({
-          id: session.user.id || "",
-          name: session.user.name || "",
-          email: session.user.email || "",
-          role: (session.user as any).role || "",
-          id_group: (session.user as any).id_group || "",
-          id_user: (session.user as any).id_user || "",
-          image: session.user.image || "",
-          name_group: (session.user as any).name_group || "",
+          id: sessUser.id || "",
+          name: sessUser.name || "",
+          email: sessionEmail || "",
+          role: sessUser.role || "",
+          id_group: sessionGroupId || "",
+          id_user: sessUser.id_user || "",
+          image: sessUser.image || "",
+          name_group: sessUser.name_group || "",
         });
       }
 
-      // Sincronizar Farmacias del Grupo
-      const groupId = (session.user as any).id_group || storedProfile?.id_group;
-      const currentPharmacies = usePharmacyStore.getState().pharmacies;
+      // Sync pharmacies
+      const effectiveGroupId = sessionGroupId || storedProfile?.id_group;
 
       if (sessPharmacies.length > 0) {
         setPharmacies(sessPharmacies);
-        if (!selectedPharmacy) {
+        if (!usePharmacyStore.getState().selectedPharmacy) {
           setSelectedPharmacy(sessPharmacies[0]);
         }
-      } else if (groupId && currentPharmacies.length === 0) {
-        // FALLBACK: Buscar farmacias por API cuando la sesión no las incluye
-        // (ej: incógnito, sesión existente antes del cambio, etc.)
-        console.log(
-          "[AuthSync] Fallback: buscando farmacias por API para grupo:",
-          groupId,
-        );
-        const fetchPharmacies = async () => {
-          try {
-            const response = await api.get(
-              `/admin/Pharmacy/searchpharmacyforgroup/${groupId}`,
-            );
-            const data =
-              response.data?.result || response.data?.data || response.data;
-            if (Array.isArray(data) && data.length > 0) {
-              const adapted = data.map((p: any) => ({
-                id: p.id_pharmacy || p.id,
-                name: p.name,
-              }));
-              setPharmacies(adapted);
-              if (!usePharmacyStore.getState().selectedPharmacy) {
-                setSelectedPharmacy(adapted[0]);
+      } else if (effectiveGroupId) {
+        const currentInStore = usePharmacyStore.getState().pharmacies;
+        if (currentInStore.length === 0) {
+          const fetchPharmacies = async () => {
+            try {
+              const response = await api.get(
+                `/admin/Pharmacy/searchpharmacyforgroup/${effectiveGroupId}`,
+              );
+              const data =
+                response.data?.result || response.data?.data || response.data;
+              if (Array.isArray(data) && data.length > 0) {
+                const adapted = data.map((p: any) => ({
+                  id: p.id_pharmacy || p.id,
+                  name: p.name,
+                }));
+                setPharmacies(adapted);
+                if (!usePharmacyStore.getState().selectedPharmacy) {
+                  setSelectedPharmacy(adapted[0]);
+                }
               }
+            } catch (err) {
+              console.error("[AuthSync] Error en fetchPharmacies:", err);
             }
-          } catch (err) {
-            console.error("[AuthSync] Error al recuperar farmacias:", err);
-          }
-        };
-        fetchPharmacies();
+          };
+          fetchPharmacies();
+        }
       }
     } else if (status === "unauthenticated") {
       clearAuth();
-      return;
+      clearPharmacies();
     }
   }, [
     session,
@@ -96,7 +97,7 @@ export default function AuthSync() {
     isHydrated,
     setPharmacies,
     setSelectedPharmacy,
-    selectedPharmacy,
+    clearPharmacies,
   ]);
 
   return null;

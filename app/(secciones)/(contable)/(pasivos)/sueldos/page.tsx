@@ -117,7 +117,7 @@ export default function SueldosPage() {
               className="group-hover:rotate-90 transition-transform duration-300"
               size={20}
             />
-            Registrar Pago
+            Registrar
           </button>
         </PageHeader>
 
