@@ -141,6 +141,7 @@ export default function PasivoPage() {
     const date = new Date();
     const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
     const id_doc = `${selectedPharmacy.id}_${periodoActual}`;
+    console.log("id_doc enviado: ", id_doc);
 
     const url = `/admin/reportes/${id_doc}/pasivos/cuentas-por-pagar/abono`;
 

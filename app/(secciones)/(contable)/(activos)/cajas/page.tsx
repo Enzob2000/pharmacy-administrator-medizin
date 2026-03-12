@@ -141,6 +141,121 @@ export default function CajaPage() {
     return { numRegistros: registros.length, montoTotal: sum };
   }, [currentData, activeTab]);
 
+  const renderCajaDetail = (item: any) => {
+    const isGeneral = activeTab === "GENERAL";
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 ring-1 ring-slate-100 rounded-[2.5rem] p-8 bg-white shadow-inner animate-in zoom-in-95 duration-300">
+        {isGeneral ? (
+          <>
+            <div className="space-y-4 bg-slate-50/50 p-6 rounded-[2rem] border border-slate-100">
+              <h4 className="text-[10px] font-black text-blue-600 uppercase tracking-widest border-b border-blue-100 pb-2 flex items-center gap-2">
+                <div className="size-2 rounded-full bg-blue-500" />
+                Datos del Documento
+              </h4>
+              <div className="grid grid-cols-1 gap-4">
+                <DetailItem label="Nº Factura" value={item.numero_factura} />
+                <DetailItem
+                  label="Fecha Emisión"
+                  value={item.fecha_factura?.split("T")[0]}
+                />
+                <DetailItem
+                  label="Fecha Vencimiento"
+                  value={item.fecha_vencimiento?.split("T")[0]}
+                />
+              </div>
+            </div>
+            <div className="space-y-4 bg-indigo-50/30 p-6 rounded-[2rem] border border-indigo-100/50">
+              <h4 className="text-[10px] font-black text-indigo-600 uppercase tracking-widest border-b border-indigo-100 pb-2 flex items-center gap-2">
+                <div className="size-2 rounded-full bg-indigo-500" />
+                Proveedor
+              </h4>
+              <div className="grid grid-cols-1 gap-4">
+                <DetailItem label="Empresa" value={item.nombre_empresa} />
+                <DetailItem label="RIF" value={item.rif} />
+              </div>
+            </div>
+            <div className="space-y-4 bg-emerald-50/30 p-6 rounded-[2rem] border border-emerald-100/50">
+              <h4 className="text-[10px] font-black text-emerald-600 uppercase tracking-widest border-b border-emerald-100 pb-2 flex items-center gap-2">
+                <div className="size-2 rounded-full bg-emerald-500" />
+                Detalle Económico
+              </h4>
+              <div className="grid grid-cols-2 gap-4">
+                <DetailItem
+                  label="Base Imponible"
+                  value={`$ ${Number(item.base_imponible || 0).toLocaleString()}`}
+                />
+                <DetailItem
+                  label="Exento"
+                  value={`$ ${Number(item.monto_exento || 0).toLocaleString()}`}
+                />
+                <DetailItem
+                  label="IVA"
+                  value={`$ ${Number(item.iva || 0).toLocaleString()}`}
+                />
+                <DetailItem
+                  label="Descuento"
+                  value={`$ ${Number(item.descuento || 0).toLocaleString()}`}
+                />
+                <div className="col-span-2 pt-4 border-t border-emerald-100">
+                  <DetailItem
+                    label="MONTO TOTAL"
+                    value={`$ ${Number(item.monto_total || 0).toLocaleString()}`}
+                    highlight
+                  />
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="space-y-4 col-span-2 bg-slate-50/50 p-6 rounded-[2rem] border border-slate-100">
+              <h4 className="text-[10px] font-black text-blue-600 uppercase tracking-widest border-b border-blue-100 pb-2 flex items-center gap-2">
+                <div className="size-2 rounded-full bg-blue-500" />
+                Información del Registro
+              </h4>
+              <div className="grid grid-cols-2 gap-6">
+                <DetailItem label="Fecha" value={item.fecha?.split("T")[0]} />
+                <DetailItem
+                  label="Nº Factura / Control"
+                  value={item.numero_factura}
+                />
+              </div>
+            </div>
+            <div className="space-y-4 bg-emerald-50/30 p-6 rounded-[2rem] border border-emerald-100/50">
+              <h4 className="text-[10px] font-black text-emerald-600 uppercase tracking-widest border-b border-emerald-100 pb-2 flex items-center gap-2">
+                <div className="size-2 rounded-full bg-emerald-500" />
+                Monto Registrado
+              </h4>
+              <DetailItem
+                label="Monto Total"
+                value={`$ ${Number(item.monto || 0).toLocaleString()}`}
+                highlight
+              />
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const DetailItem = ({ label, value, highlight = false }: any) => (
+    <div>
+      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tight mb-0.5">
+        {label}
+      </p>
+      <p
+        className={cn(
+          "font-bold",
+          highlight
+            ? "text-slate-900 text-lg font-black"
+            : "text-slate-700 text-sm",
+        )}
+      >
+        {value || "---"}
+      </p>
+    </div>
+  );
+
   const handleReset = () => {
     setTipoCaja(null);
     resetFiltersRef.current?.();
@@ -165,11 +280,11 @@ export default function CajaPage() {
             <button
               onClick={() => setIsAddingFactura(true)}
               disabled={!selectedPharmacy}
-              className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg active:scale-95 transition-all disabled:opacity-50"
+              className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
             >
               <RiAddLine
                 className="group-hover:rotate-90 transition-transform duration-300"
-                size={20}
+                size={22}
               />
               Registrar Factura
             </button>
@@ -242,6 +357,7 @@ export default function CajaPage() {
           <DataTable
             data={currentData}
             loading={isLoading}
+            expandableRowRender={renderCajaDetail}
             // AQUÍ LA CORRECCIÓN DEL ERROR DE TIPO: Casteo a any[] para evitar el choque de esquemas
             columns={
               (activeTab === "GENERAL" ? columns : columnsChica) as any[]

@@ -9,6 +9,7 @@ import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
 import { RegistrarBancoModal } from "@/features/contable/activos/components/bancos/RegistarBancoModal";
 import { RiAddLine } from "react-icons/ri";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const COLUMNS = [
   { header: "Bancos", key: "entidad" }, // Ajustado a las llaves del JSON
@@ -19,6 +20,7 @@ const COLUMNS = [
 export default function BancosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const { canCreateInAccounting } = usePermissions();
 
   // Periodo dinámico
   const date = new Date();
@@ -43,17 +45,19 @@ export default function BancosPage() {
           title="Cuentas Bancarias"
           pharmacyName={selectedPharmacy?.name}
         >
-          <button
-            onClick={() => setIsModalOpen(true)}
-            disabled={!selectedPharmacy}
-            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
-          >
-            <RiAddLine
-              className="group-hover:rotate-90 transition-transform duration-300"
-              size={20}
-            />
-            Agregar Banco
-          </button>
+          {canCreateInAccounting && (
+            <button
+              onClick={() => setIsModalOpen(true)}
+              disabled={!selectedPharmacy}
+              className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
+            >
+              <RiAddLine
+                className="group-hover:rotate-90 transition-transform duration-300"
+                size={22}
+              />
+              Agregar Banco
+            </button>
+          )}
         </PageHeader>
 
         {!selectedPharmacy ? (

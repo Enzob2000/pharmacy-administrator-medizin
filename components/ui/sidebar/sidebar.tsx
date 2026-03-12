@@ -12,6 +12,7 @@ import { signOut } from "next-auth/react";
 import { useViewStore } from "@/store/useViewStore";
 import { clearAllStores } from "@/lib/clearAllStores";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface SidebarProps {
   setActiveSection: () => void;
@@ -38,11 +39,22 @@ export default function Sidebar({
   const { view } = useViewStore();
 
   // 2. Determinamos qué menú mostrar basado en el estado (Gestion o Contable/Administrativo/Seniat)
+  const { canManageUsers } = usePermissions();
+
   const currentMenuItems = useMemo(() => {
-    return (
+    const baseItems = (
       view === "OPERATIVA" ? GESTION_ITEMS : MENU_ITEMS_CONTABLE
     ) as MenuItem[];
-  }, [view]);
+
+    // Filtrado por permisos
+    return baseItems.filter((item) => {
+      // Solo Admin puede ver "Usuarios"
+      if (item.name === "Usuarios" && !canManageUsers) {
+        return false;
+      }
+      return true;
+    });
+  }, [view, canManageUsers]);
 
   const [expandedItem, setExpandedItem] = useState<string | null>(() => {
     const activeParent = currentMenuItems.find((item) =>

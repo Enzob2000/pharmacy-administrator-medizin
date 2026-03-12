@@ -78,11 +78,11 @@ export default function ActivosCorrientesPage() {
       isrl_retencion: isrlList.filter((i) => i.nombre?.includes("RETEN")) || [],
       isrl_anticipo:
         isrlList.filter((i) => i.nombre?.includes("ANTICIP")) || [],
-      iva_debito: Array.isArray(corrientes?.iva_debito)
-        ? corrientes.iva_debito
+      iva_debito: corrientes?.iva_debito
+        ? [{ nombre: "IVA DEBITO", monto: corrientes.iva_debito }]
         : [],
-      iva_credito: Array.isArray(corrientes?.iva_credito)
-        ? corrientes.iva_credito
+      iva_credito: corrientes?.iva_credito
+        ? [{ nombre: "IVA CREDITO", monto: corrientes.iva_credito }]
         : [],
     };
   }, [data]);
@@ -119,9 +119,9 @@ export default function ActivosCorrientesPage() {
           <button
             onClick={() => setIsAdding(true)}
             disabled={!selectedPharmacy}
-            className="bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-8 py-4 font-bold text-sm flex items-center gap-3 shadow-lg active:scale-95 disabled:opacity-50 transition-all"
+            className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
           >
-            <RiAddLine size={20} />
+            <RiAddLine size={22} />
             Registrar ISLR
           </button>
         </PageHeader>
@@ -149,12 +149,12 @@ export default function ActivosCorrientesPage() {
               <SeccionTabla
                 title="IVA Débito (Ventas)"
                 data={secciones.iva_debito}
-                columns={ivaColumns}
+                columns={moneyColumns}
               />
               <SeccionTabla
                 title="IVA Crédito (Compras)"
                 data={secciones.iva_credito}
-                columns={ivaColumns}
+                columns={moneyColumns}
               />
             </>
           )}

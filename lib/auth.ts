@@ -52,6 +52,7 @@ export const authOptions: NextAuthOptions = {
               id: String(storedUser.id || "refresh-id"),
               name: storedUser.name,
               email: storedUser.email,
+              permits: storedUser.permits || [],
               role: storedUser.role || storedUser.rol,
               accessToken: newAccess,
               refreshToken: data.refresh_token || credentials.refreshToken,
@@ -62,26 +63,22 @@ export const authOptions: NextAuthOptions = {
           // --- CASO 2: LOGIN DIRECTO (INYECCIÓN) ---
           if (credentials?.isDirectLogin === "true" && credentials?.userData) {
             const data = JSON.parse(credentials.userData);
-            const user = data.admin || data.user;
-
-            // // console.log(
-            //   "[AUTH_DEBUG] FULL DATA INJECTED:",
-            //   JSON.stringify(data, null, 2),
-            // );
-            // // console.log(
-            //   "[AUTH_DEBUG] USER OBJECT:",
-            //   JSON.stringify(user, null, 2),
-            // );
+            const group = data.grouppharmacy;
+            const user = data.admin || data.user || group?.proprietary;
 
             return {
-              id: String(user?.id),
-              name: data.grouppharmacy?.proprietary?.name || user?.name || "",
-              email: user?.email,
-              role: user?.rol || user?.role,
-              // CAPTURAMOS EL ID DEL GRUPO AQUÍ
-              id_group: String(data.grouppharmacy?.id || user?.id_group || ""),
-              name_group: String(data.grouppharmacy?.name_group || ""),
-              pharmacies: data.grouppharmacy?.sucursales || [],
+              id: String(user?.id || group?.id || ""),
+              name:
+                group?.proprietary?.name ||
+                user?.name ||
+                group?.name_group ||
+                "",
+              email: user?.email || group?.credentials?.user || "",
+              role: user?.rol || user?.role || "pharmacy_group",
+              id_group: String(group?.id_group || user?.id_group || ""),
+              permits: group?.permits || [],
+              name_group: String(group?.name_group || ""),
+              pharmacies: group?.sucursales || [],
               accessToken: data.token,
               refreshToken: data.refresh_token,
               accessTokenExpires: Date.now() + (data.expires_in || 3600) * 1000,
@@ -101,31 +98,24 @@ export const authOptions: NextAuthOptions = {
 
           const data = await response.json();
 
-          // // console.log(
-          //   "[AUTH_DEBUG] RESPONSE:",
-          //   JSON.stringify(response, null, 2),
-          // );
-
-          // // console.log("[AUTH_DEBUG] STATUS:", response.status);
-          // // console.log("[AUTH_DEBUG] BODY:", JSON.stringify(data, null, 2));
-
           if (!response.ok) {
-            // console.error("[Auth] Login failed with status:", response.status);
             return null;
           }
 
-          const user = data.admin || data.user;
-
-          // // console.log("[Auth] User Data:", JSON.stringify(user, null, 2));
+          // Extraer información del grupo y el usuario de forma robusta
+          const group = data.grouppharmacy;
+          const user = data.admin || data.user || group?.proprietary;
 
           return {
-            id: String(user.id),
-            name: data.grouppharmacy?.proprietary?.name || user.name || "",
-            email: user.email,
-            role: user.rol,
-            id_group: String(data.grouppharmacy?.id || user.id_group || ""),
-            name_group: String(data.grouppharmacy?.name_group || ""),
-            pharmacies: data.grouppharmacy?.sucursales || [],
+            id: String(user?.id || group?.id || ""),
+            name:
+              group?.proprietary?.name || user?.name || group?.name_group || "",
+            email: user?.email || group?.credentials?.user || "",
+            role: user?.rol || user?.role || "pharmacy_group",
+            id_group: String(group?.id_group || user?.id_group || ""),
+            permits: group?.permits || [],
+            name_group: String(group?.name_group || ""),
+            pharmacies: group?.sucursales || [],
             accessToken: data.token,
             refreshToken: data.refresh_token,
             accessTokenExpires: Date.now() + (data.expires_in || 3600) * 1000,
@@ -153,6 +143,7 @@ export const authOptions: NextAuthOptions = {
             id_group: (user as any).id_group,
             name_group: (user as any).name_group,
             id_user: (user as any).id_user,
+            permits: (user as any).permits || [],
             pharmacies: (user as any).pharmacies,
           },
         };

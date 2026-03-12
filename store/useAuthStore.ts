@@ -10,6 +10,7 @@ interface UserProfile {
   id_user?: string;
   image?: string;
   name_group?: string;
+  permits: string[];
 }
 
 interface AuthState {

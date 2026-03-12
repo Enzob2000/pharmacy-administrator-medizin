@@ -6,7 +6,7 @@ export const columnsOtrosIngresos = [
     header: "CONCEPTO / NOMBRE",
     key: "nombre",
     className:
-      "py-5 px-10 text-[10px] font-black text-[#0061FF] uppercase tracking-tighter",
+      "py-5 px-10 text-[14px] font-black text-[#0061FF] uppercase tracking-tighter",
     render: (item: ItemFinanciero) => (
       <span className="font-bold text-gray-700 uppercase">{item.nombre}</span>
     ),
@@ -34,7 +34,7 @@ export const columnsDescuentos = [
     header: "CONCEPTO / NOMBRE",
     key: "nombre",
     className:
-      "py-5 px-10 text-[10px] font-black text-[#FB7185] uppercase tracking-tighter",
+      "py-5 px-10 text-[14px] font-black text-[#FB7185] uppercase tracking-tighter",
     render: (item: ItemFinanciero) => (
       <span className="font-bold text-gray-700 uppercase">{item.nombre}</span>
     ),

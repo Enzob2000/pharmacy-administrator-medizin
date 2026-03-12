@@ -33,14 +33,14 @@ export default function ImpuestosPage() {
     [data],
   );
 
-  const total = useMemo(
-    () =>
-      impuestosData.reduce(
-        (sum: number, item: any) => sum + (Number(item.monto) || 0),
-        0,
-      ),
-    [impuestosData],
-  );
+  const total = useMemo(() => {
+    if (!Array.isArray(impuestosData)) return 0;
+
+    return impuestosData.reduce(
+      (sum: number, item: any) => sum + (Number(item.monto) || 0),
+      0,
+    );
+  }, [impuestosData]);
 
   const columns = [
     { header: "DESCRIPCIÓN", key: "nombre", align: "left" as const },
@@ -101,7 +101,7 @@ export default function ImpuestosPage() {
 
         <div className="max-w-2xl bg-white rounded-3xl shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden relative">
           <DataTable
-            data={impuestosData}
+            data={impuestosData as any}
             columns={columns}
             loading={isLoading}
             renderFooter={renderFooter}

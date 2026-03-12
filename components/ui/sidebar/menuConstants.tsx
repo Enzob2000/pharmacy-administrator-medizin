@@ -69,6 +69,11 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: <HiOutlineShoppingBag size={iconSize} />,
     href: "/ordenes",
   },
+  {
+    name: "Usuarios",
+    icon: <HiOutlineUserGroup size={iconSize} />,
+    href: "/usuarios",
+  },
   // {
   //   name: "Seniat",
   //   icon: <HiOutlineLibrary size={iconSize} />,

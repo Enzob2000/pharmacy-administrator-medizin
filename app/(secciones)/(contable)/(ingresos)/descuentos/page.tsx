@@ -17,18 +17,16 @@ export default function DescuentosPage() {
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id
-    ? `${selectedPharmacy.id}_${periodoActual}`
-    : null;
+  const id_doc = selectedPharmacy?.id;
 
-  const { data, isLoading } = useApiQuery<any>(
-    ["reporte-ingresos", id_doc],
-    `/admin/reportes/${id_doc}/ingresos`,
+  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
+    ["reporte-ingresos", id_doc, periodoActual],
+    `/admin/reportes/${id_doc}_${periodoActual}`,
     { enabled: !!id_doc },
   );
 
   const descuentosData = useMemo(() => {
-    return data?.descuentos || [];
+    return data?.ingresos?.descuentos || [];
   }, [data]);
 
   const total = useMemo(() => {

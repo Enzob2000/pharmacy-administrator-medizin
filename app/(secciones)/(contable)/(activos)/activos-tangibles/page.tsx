@@ -85,11 +85,11 @@ export default function ActivosTangiblesPage() {
             <button
               onClick={() => setIsAdding(true)}
               disabled={!selectedPharmacy}
-              className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
+              className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
             >
               <RiAddLine
                 className="group-hover:rotate-90 transition-transform duration-300"
-                size={20}
+                size={22}
               />
               Agregar Activo
             </button>

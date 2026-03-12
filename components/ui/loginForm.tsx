@@ -49,11 +49,11 @@ export default function LoginForm() {
 
       const userData = await apiResponse.json();
 
-      // console.log(
-      //   "[LOGIN_DEBUG] Full userData:",
-      //   JSON.stringify(userData, null, 2),
-      // );
-      // console.log("[LOGIN_DEBUG] Status:", apiResponse.status);
+      console.log(
+        "[LOGIN_DEBUG] Full userData:",
+        JSON.stringify(userData, null, 2),
+      );
+      console.log("[LOGIN_DEBUG] Status:", apiResponse.status);
 
       const result = await signIn("credentials", {
         isDirectLogin: "true",

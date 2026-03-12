@@ -19,6 +19,7 @@ import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { signOut } from "next-auth/react";
 import { useViewStore } from "@/store/useViewStore";
 import { clearAllStores } from "@/lib/clearAllStores";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface UserNavbarProps {
   sectionName: string;
@@ -33,10 +34,18 @@ export default function UserNavbar({
   const { pharmacies, selectedPharmacy, setSelectedPharmacy } =
     usePharmacyStore();
   const { view, setView } = useViewStore();
+  const {
+    canToggleView,
+    showGestionTab,
+    showAdminTab,
+    showContableTab,
+    showSeniatTab,
+  } = usePermissions();
 
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const [isPermisosOpen, setIsPermisosOpen] = useState<boolean>(false);
   const [isPharmacyOpen, setIsPharmacyOpen] = useState<boolean>(false);
+  const [isViewDropdownOpen, setIsViewDropdownOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredPharmacies = pharmacies.filter((p) =>
@@ -62,6 +71,9 @@ export default function UserNavbar({
 
   const navBtnClass =
     "p-2 md:p-2.5 rounded-full bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 hover:shadow-sm transition-all focus:outline-none flex items-center justify-center border border-slate-100/60";
+
+  const dropdownItemClass =
+    "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-tight transition-all hover:bg-slate-50 active:scale-[0.98]";
 
   return (
     <nav className="bg-white/80 backdrop-blur-md sticky top-0 py-3 lg:py-4 px-4 lg:px-8 flex justify-between items-center border-b border-slate-100/80 z-40 transition-all duration-300">
@@ -300,61 +312,159 @@ export default function UserNavbar({
       {/* SECCIÓN DERECHA: TOGGLE VISTAS + PERFIL */}
       <div className="flex items-center gap-2 md:gap-4">
         {/* TOGGLE DE VISTAS (GESTIÓN / ADMINISTRATIVO / CONTABLE / SENIAT) */}
-        <div className="flex bg-slate-100 p-1.5 rounded-[16px] border border-slate-200 shadow-inner">
-          <button
-            onClick={() => view !== "OPERATIVA" && setView("OPERATIVA")}
-            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
-              view === "OPERATIVA"
-                ? "bg-white text-indigo-600 shadow-md"
-                : "text-slate-500 hover:text-slate-700 font-bold"
-            }`}
-            title="Gestión Operativa"
-          >
-            <HiOutlineBriefcase size={14} />
-            <span className="hidden xl:block">Gestión</span>
-          </button>
+        {canToggleView && (
+          <div className="relative">
+            {/* Mobile/MD Toggle Button (Dropdown Trigger) */}
+            <div className="xl:hidden">
+              <button
+                onClick={() => {
+                  setIsPermisosOpen(false);
+                  setIsProfileOpen(false);
+                  setIsPharmacyOpen(false);
+                  setIsViewDropdownOpen(!isViewDropdownOpen);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 border border-slate-200/60 text-slate-600 rounded-xl font-bold text-[10px] uppercase transition-all active:scale-95 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-100"
+              >
+                <HiOutlineCalculator size={14} className="opacity-70" />
+                <span className="tracking-tight">
+                  Modo: {view.substring(0, 4)}
+                </span>
+                <HiChevronDown
+                  size={12}
+                  className={`transition-transform duration-300 opacity-50 ${isViewDropdownOpen ? "rotate-180" : ""}`}
+                />
+              </button>
 
-          <button
-            onClick={() =>
-              view !== "ADMINISTRATIVO" && setView("ADMINISTRATIVO")
-            }
-            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
-              view === "ADMINISTRATIVO"
-                ? "bg-[#0061FF] text-white shadow-md"
-                : "text-slate-500 hover:text-slate-700 font-bold"
-            }`}
-            title="Administrativo (Full)"
-          >
-            <HiOutlineCalculator size={14} />
-            <span className="hidden xl:block">Adm.</span>
-          </button>
+              {isViewDropdownOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-[100]"
+                    onClick={() => setIsViewDropdownOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-100 rounded-2xl shadow-xl p-2 z-[101] animate-in fade-in zoom-in-95 duration-200">
+                    <p className="px-3 py-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                      Cambiar Vista
+                    </p>
+                    {/* Define dropdownItemClass here */}
+                    {(() => {
+                      const dropdownItemClass =
+                        "flex items-center gap-3 px-3 py-2 text-sm rounded-xl w-full text-left transition-all font-bold";
+                      return (
+                        <>
+                          {showGestionTab && (
+                            <button
+                              onClick={() => {
+                                setView("OPERATIVA");
+                                setIsViewDropdownOpen(false);
+                              }}
+                              className={`${dropdownItemClass} ${view === "OPERATIVA" ? "bg-indigo-50 text-indigo-600 saturate-[1.2]" : "text-slate-600"}`}
+                            >
+                              <HiOutlineBriefcase size={16} /> Gestión
+                            </button>
+                          )}
+                          {showAdminTab && (
+                            <button
+                              onClick={() => {
+                                setView("ADMINISTRATIVO");
+                                setIsViewDropdownOpen(false);
+                              }}
+                              className={`${dropdownItemClass} ${view === "ADMINISTRATIVO" ? "bg-blue-50 text-blue-600 saturate-[1.2]" : "text-slate-600"}`}
+                            >
+                              <HiOutlineCalculator size={16} /> Administrativo
+                            </button>
+                          )}
+                          {showContableTab && (
+                            <button
+                              onClick={() => {
+                                setView("CONTABLE");
+                                setIsViewDropdownOpen(false);
+                              }}
+                              className={`${dropdownItemClass} ${view === "CONTABLE" ? "bg-slate-100 text-slate-800 saturate-[1.2]" : "text-slate-600"}`}
+                            >
+                              <HiOutlineCalculator size={16} /> Contable
+                            </button>
+                          )}
+                          {showSeniatTab && (
+                            <button
+                              onClick={() => {
+                                setView("SENIAT");
+                                setIsViewDropdownOpen(false);
+                              }}
+                              className={`${dropdownItemClass} ${view === "SENIAT" ? "bg-rose-50 text-rose-600 saturate-[1.2]" : "text-slate-600"}`}
+                            >
+                              <HiOutlineCalculator size={16} /> Seniat
+                            </button>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
+                </>
+              )}
+            </div>
 
-          <button
-            onClick={() => view !== "CONTABLE" && setView("CONTABLE")}
-            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
-              view === "CONTABLE"
-                ? "bg-slate-700 text-white shadow-md"
-                : "text-slate-500 hover:text-slate-700 font-bold"
-            }`}
-            title="Contable (Lectura)"
-          >
-            <HiOutlineCalculator size={14} />
-            <span className="hidden xl:block">Cont.</span>
-          </button>
+            {/* Desktop Layout (XL) */}
+            <div className="hidden xl:flex bg-slate-100 p-1.5 rounded-[16px] border border-slate-200 shadow-inner">
+              {showGestionTab && (
+                <button
+                  onClick={() => view !== "OPERATIVA" && setView("OPERATIVA")}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
+                    view === "OPERATIVA"
+                      ? "bg-white text-indigo-600 shadow-md"
+                      : "text-slate-500 hover:text-slate-700 font-bold"
+                  }`}
+                >
+                  <HiOutlineBriefcase size={14} />
+                  <span>Gestión</span>
+                </button>
+              )}
 
-          <button
-            onClick={() => view !== "SENIAT" && setView("SENIAT")}
-            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
-              view === "SENIAT"
-                ? "bg-rose-600 text-white shadow-md"
-                : "text-slate-500 hover:text-slate-700 font-bold"
-            }`}
-            title="Seniat (Prueba)"
-          >
-            <HiOutlineCalculator size={14} />
-            <span className="hidden xl:block">Seniat</span>
-          </button>
-        </div>
+              {showAdminTab && (
+                <button
+                  onClick={() =>
+                    view !== "ADMINISTRATIVO" && setView("ADMINISTRATIVO")
+                  }
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
+                    view === "ADMINISTRATIVO"
+                      ? "bg-[#0061FF] text-white shadow-md"
+                      : "text-slate-500 hover:text-slate-700 font-bold"
+                  }`}
+                >
+                  <HiOutlineCalculator size={14} />
+                  <span>Adm.</span>
+                </button>
+              )}
+
+              {showContableTab && (
+                <button
+                  onClick={() => view !== "CONTABLE" && setView("CONTABLE")}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
+                    view === "CONTABLE"
+                      ? "bg-slate-700 text-white shadow-md"
+                      : "text-slate-500 hover:text-slate-700 font-bold"
+                  }`}
+                >
+                  <HiOutlineCalculator size={14} />
+                  <span>Cont.</span>
+                </button>
+              )}
+
+              {showSeniatTab && (
+                <button
+                  onClick={() => view !== "SENIAT" && setView("SENIAT")}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
+                    view === "SENIAT"
+                      ? "bg-rose-600 text-white shadow-md"
+                      : "text-slate-500 hover:text-slate-700 font-bold"
+                  }`}
+                >
+                  <HiOutlineCalculator size={14} />
+                  <span>Seniat</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center gap-1.5 md:gap-3">
           <button className={navBtnClass} title="Configuración">

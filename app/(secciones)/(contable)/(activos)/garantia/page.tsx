@@ -10,6 +10,8 @@ import {
   ReporteFinanciero,
   ItemFinanciero,
 } from "@/features/contable/types/activos.constans";
+import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { RiAddLine } from "react-icons/ri";
 
 export default function GarantiaPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,24 +74,19 @@ export default function GarantiaPage() {
   return (
     <DashboardLayout>
       <div className="flex flex-col h-full p-8 animate-in fade-in duration-500">
-        <div className="flex justify-between items-end mb-8">
-          <div className="animate-in slide-in-from-left duration-500">
-            <h2 className="text-3xl font-black text-gray-800 tracking-tight">
-              Garantías
-            </h2>
-            <p className="text-sm font-medium text-blue-500 uppercase tracking-widest flex items-center gap-2">
-              <span className="opacity-70">Farmacia:</span>{" "}
-              {selectedPharmacy?.name || "Sin farmacia seleccionada"}
-            </p>
-          </div>
+        <PageHeader title="Garantias" pharmacyName={selectedPharmacy?.name}>
           <button
             onClick={() => setIsModalOpen(true)}
             disabled={!selectedPharmacy}
-            className="bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-8 py-3.5 font-bold text-sm flex items-center gap-2 shadow-xl shadow-blue-500/20 active:scale-95 transition-all disabled:opacity-50"
+            className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
           >
-            + Agregar Garantía
+            <RiAddLine
+              className="group-hover:rotate-90 transition-transform duration-300"
+              size={22}
+            />
+            Agregar Garantia
           </button>
-        </div>
+        </PageHeader>
 
         {/* Contenedor Premium estilo Medicina */}
         <div className="max-w-4xl bg-white rounded-[2rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden">

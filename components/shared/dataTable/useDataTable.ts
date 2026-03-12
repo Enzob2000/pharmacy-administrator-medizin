@@ -17,6 +17,7 @@ export const searchInObject = (obj: any, searchTerm: string): boolean => {
 };
 
 export const getNestedValue = (obj: any, path: string) => {
+  if (!path) return undefined;
   return path.split(".").reduce((acc, part) => acc && acc[part], obj);
 };
 

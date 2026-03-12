@@ -93,7 +93,7 @@ export interface ReporteFinanciero {
   periodo: string; // ISO String: "2026-03-01T00:00:00Z"
   empresa: string;
   ingresos: {
-    ventasTotales: number;
+    ventas_totales: number | null;
     otros_ingresos: ItemNombreMonto[];
     descuentos: ItemNombreMonto[];
   };

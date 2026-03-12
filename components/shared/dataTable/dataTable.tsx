@@ -16,7 +16,7 @@ import {
 import { useDataTable } from "./useDataTable"; // Importamos el hook
 
 interface Column<T> {
-  header: string;
+  header: ReactNode | (() => ReactNode);
   key: keyof T | string;
   render?: (item: T) => ReactNode;
   className?: string; // Propiedad para estilos personalizados en celdas
@@ -219,7 +219,9 @@ export function DataTable<T, F extends Record<string, any>>({
                       key={idx}
                       className={`py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest ${col.headerClassName || ""}`}
                     >
-                      {col.header}
+                      {typeof col.header === "function"
+                        ? (col.header as Function)()
+                        : (col.header as ReactNode)}
                     </th>
                   ))}
                   <th className="py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest text-right">
@@ -374,7 +376,9 @@ export function DataTable<T, F extends Record<string, any>>({
                         className="flex justify-between items-center text-sm"
                       >
                         <span className="font-black text-gray-400 uppercase text-[10px] tracking-tighter">
-                          {col.header}
+                          {typeof col.header === "function"
+                            ? (col.header as Function)()
+                            : (col.header as ReactNode)}
                         </span>
                         <span
                           className={`text-gray-800 ${colIdx === 0 ? "font-bold" : ""}`}

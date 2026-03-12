@@ -8,7 +8,10 @@ import { RegistrarFinancieroModal } from "@/features/contable/ingresos/component
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { RiAddLine } from "react-icons/ri";
-import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
+import {
+  ItemFinanciero,
+  ReporteFinanciero,
+} from "@/features/contable/types/activos.constans";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 
 export default function OtrosIngresosPage() {
@@ -18,14 +21,12 @@ export default function OtrosIngresosPage() {
   // 1. Generar ID del documento (ID_YYYY_MM) para el periodo actual
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id
-    ? `${selectedPharmacy.id}_${periodoActual}`
-    : null;
+  const id_doc = selectedPharmacy?.id;
 
   // 2. Consumo de API real
   const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-ingresos", id_doc],
-    `/admin/reportes/${id_doc}_${periodoActual}/pasivos/impuesto`,
+    ["reporte-ingresos", id_doc, periodoActual],
+    `/admin/reportes/${id_doc}_${periodoActual}`,
     { enabled: !!id_doc },
   );
 
@@ -33,7 +34,7 @@ export default function OtrosIngresosPage() {
 
   // 3. Extraer la data específica del JSON
   const otrosIngresosData = useMemo(() => {
-    return data?.ingresos.otros_ingresos || [];
+    return data?.ingresos?.otros_ingresos || [];
   }, [data]);
 
   // 4. Cálculo de total dinámico

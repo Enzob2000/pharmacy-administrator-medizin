@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { clearAllStores } from "@/lib/clearAllStores";
+import { useViewStore } from "@/store/useViewStore";
 import api from "@/lib/axios";
 
 export default function AuthSync() {
@@ -20,8 +20,10 @@ export default function AuthSync() {
   const clearPharmacies = usePharmacyStore(
     (state: any) => state.clearPharmacies,
   );
+  const setView = useViewStore((state: any) => state.setView);
 
   useEffect(() => {
+    // Si no se ha hidratado Zustand o NextAuth está cargando, esperamos.
     if (!isHydrated || status === "loading") return;
 
     if (status === "authenticated" && session?.user) {
@@ -31,26 +33,51 @@ export default function AuthSync() {
       const sessionEmail = sessUser.email;
       const sessionGroupId = sessUser.id_group;
       const sessPharmacies = sessUser.pharmacies || [];
+      const sessPermits = sessUser.permits || [];
 
-      // Only sync if the profile changed (new user or first login)
-      if (!storedProfile || storedProfile.email !== sessionEmail) {
-        console.log(
-          "[AuthSync] Nuevo usuario detectado, sincronizando perfil.",
-        );
-        clearPharmacies();
+      // Evaluación de sincronización: detectamos si hay cambios en los datos clave, incluyendo permisos
+      const needsSync =
+        !storedProfile ||
+        storedProfile.email !== sessionEmail ||
+        storedProfile.id_group !== sessionGroupId ||
+        storedProfile.name_group !== sessUser.name_group ||
+        JSON.stringify(storedProfile.permits) !== JSON.stringify(sessPermits);
+
+      if (needsSync) {
+        console.log("[AuthSync] Sincronizando perfil y permisos detectados.");
+
+        // Si el correo cambió, es un usuario distinto; limpiamos farmacias viejas
+        if (!storedProfile || storedProfile.email !== sessionEmail) {
+          clearPharmacies();
+        }
+
         setProfile({
           id: sessUser.id || "",
           name: sessUser.name || "",
           email: sessionEmail || "",
           role: sessUser.role || "",
+          permits: sessPermits,
           id_group: sessionGroupId || "",
           id_user: sessUser.id_user || "",
           image: sessUser.image || "",
           name_group: sessUser.name_group || "",
         });
+
+        // --- Lógica de Selección de Vista Automática ---
+        if (sessPermits.includes("Admin")) {
+          setView("OPERATIVA");
+        } else if (
+          sessPermits.includes("Gestion y Contable") ||
+          sessPermits.includes("Contable") ||
+          sessPermits.includes("Administrativo")
+        ) {
+          setView("CONTABLE");
+        } else if (sessPermits.includes("Gestion")) {
+          setView("OPERATIVA");
+        }
       }
 
-      // Sync pharmacies
+      // --- Lógica de Farmacias ---
       const effectiveGroupId = sessionGroupId || storedProfile?.id_group;
 
       if (sessPharmacies.length > 0) {
@@ -92,9 +119,9 @@ export default function AuthSync() {
   }, [
     session,
     status,
+    isHydrated,
     setProfile,
     clearAuth,
-    isHydrated,
     setPharmacies,
     setSelectedPharmacy,
     clearPharmacies,
