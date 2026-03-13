@@ -50,8 +50,11 @@ export const authOptions: NextAuthOptions = {
 
             return {
               id: String(storedUser.id || "refresh-id"),
+              id_group: storedUser.id_group,
+              name_group: storedUser.name_group,
               name: storedUser.name,
               email: storedUser.email,
+              pharmacies: storedUser.pharmacies,
               permits: storedUser.permits || [],
               role: storedUser.role || storedUser.rol,
               accessToken: newAccess,

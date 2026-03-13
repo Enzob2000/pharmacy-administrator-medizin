@@ -17,7 +17,6 @@ export const searchInObject = (obj: any, searchTerm: string): boolean => {
 };
 
 export const getNestedValue = (obj: any, path: string) => {
-  if (!path) return undefined;
   return path.split(".").reduce((acc, part) => acc && acc[part], obj);
 };
 
@@ -35,11 +34,10 @@ export function useDataTable<T, F extends Record<string, any>>(
   const [searchTerm, setSearchTerm] = useState("");
 
   // Logica de filtrado
-  const safeData = Array.isArray(datos) ? datos : [];
+  const safeData = datos || [];
 
   // Logica de filtrado
   const filteredData = useMemo(() => {
-    if (!Array.isArray(safeData)) return [];
     return safeData.filter((item) => {
       // 1. Busqueda global
       if (searchTerm && !searchInObject(item, searchTerm)) return false;

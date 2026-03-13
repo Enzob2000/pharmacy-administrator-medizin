@@ -13,21 +13,19 @@ import {
   RiArrowDownSLine,
   RiFilterOffLine,
 } from "react-icons/ri";
-import { useDataTable } from "./useDataTable"; // Importamos el hook
+import { useDataTable } from "./useDataTable";
 
 interface Column<T> {
-  header: ReactNode | (() => ReactNode);
+  header: string;
   key: keyof T | string;
   render?: (item: T) => ReactNode;
-  className?: string; // Propiedad para estilos personalizados en celdas
-  headerClassName?: string; // Propiedad para estilos personalizados en cabeceras
 }
 
 interface HeaderAction {
   label: string;
   icon?: ReactNode;
   onClick: () => void;
-  className?: string; // Propiedad añadida para estilos personalizados
+  className?: string;
 }
 
 interface DataTableProps<
@@ -39,11 +37,8 @@ interface DataTableProps<
   itemsPerPage?: number;
   onEdit?: (item: T) => void;
   onDelete?: (item: T) => void;
-  // Se agregó onView para permitir abrir el modal de detalles desde cada fila.
   onView?: (item: T) => void;
   actions?: HeaderAction[];
-
-  // Props para filtros
   searchLabel?: string;
   externalFilters?: F;
   filterFn?: (item: T, filter: F, search: string) => boolean;
@@ -65,7 +60,6 @@ export function DataTable<T, F extends Record<string, any>>({
   onDelete,
   onView,
   actions = [],
-  // Valor por defecto en search label
   searchLabel = "Buscar en la lista...",
   externalFilters,
   filterFn,
@@ -101,9 +95,7 @@ export function DataTable<T, F extends Record<string, any>>({
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col">
         {/* --- HEADER: Buscador, Filtros y Acciones --- */}
         <div className="p-3 md:p-4 bg-gray-50/50 border-b border-gray-100 rounded-t-2xl">
-          {/* Desktop & Tablet layout */}
           <div className="hidden md:flex flex-wrap items-center gap-y-4 gap-x-3">
-            {/* Contenedor de Búsqueda — Ahora usa min-width en lugar de width fijo */}
             <div className="relative min-w-[200px] flex-1 max-w-[300px] shrink-0">
               <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
               <input
@@ -115,12 +107,10 @@ export function DataTable<T, F extends Record<string, any>>({
               />
             </div>
 
-            {/* Separador Visual — Se oculta si el espacio es muy pequeño */}
             {filterComponent && (
               <div className="hidden lg:block w-px h-6 bg-gray-200 shrink-0" />
             )}
 
-            {/* Zona de Filtros + Limpiar — Permite envolver si no caben */}
             <div className="flex flex-wrap items-center gap-2">
               {filterComponent && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -140,7 +130,6 @@ export function DataTable<T, F extends Record<string, any>>({
               )}
             </div>
 
-            {/* Botones de Acción — Empujados a la derecha, pero saltan abajo si es necesario */}
             <div className="flex items-center gap-2 ml-auto shrink-0">
               {actions.map((action, index) => (
                 <button
@@ -158,9 +147,7 @@ export function DataTable<T, F extends Record<string, any>>({
             </div>
           </div>
 
-          {/* Mobile layout: Totalmente apilado con anchos completos */}
           <div className="flex flex-col gap-3 md:hidden">
-            {/* Search full width */}
             <div className="relative w-full">
               <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
               <input
@@ -172,7 +159,6 @@ export function DataTable<T, F extends Record<string, any>>({
               />
             </div>
 
-            {/* Filters Row */}
             {filterComponent && (
               <div className="flex flex-wrap items-center gap-2 w-full">
                 <div className="flex-1 min-w-[120px]">{filterComponent}</div>
@@ -187,7 +173,6 @@ export function DataTable<T, F extends Record<string, any>>({
               </div>
             )}
 
-            {/* Actions Row: Dos columnas o una sola dependiendo del espacio */}
             {actions.length > 0 && (
               <div className="grid grid-cols-2 gap-2 w-full">
                 {actions.map((action, index) => (
@@ -206,9 +191,7 @@ export function DataTable<T, F extends Record<string, any>>({
             )}
           </div>
         </div>
-        {/* --- TABLA / CARDS --- */}
         <div className="w-full">
-          {/* Desktop */}
           <div className="hidden md:block overflow-x-auto max-h-[600px] overflow-y-auto custom-scrollbar rounded-b-2xl">
             <table className="w-full text-left border-collapse relative">
               <thead className="sticky top-0 z-10">
@@ -217,11 +200,9 @@ export function DataTable<T, F extends Record<string, any>>({
                   {columns.map((col, idx) => (
                     <th
                       key={idx}
-                      className={`py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest ${col.headerClassName || ""}`}
+                      className="py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest"
                     >
-                      {typeof col.header === "function"
-                        ? (col.header as Function)()
-                        : (col.header as ReactNode)}
+                      {col.header}
                     </th>
                   ))}
                   <th className="py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest text-right">
@@ -237,7 +218,6 @@ export function DataTable<T, F extends Record<string, any>>({
                       className="py-20 text-center text-gray-400"
                     >
                       <div className="flex flex-col items-center gap-2 animate-pulse">
-                        {/* Simple Loading Spinner or Text */}
                         <div className="size-8 border-4 border-gray-200 border-t-blue-600 rounded-full animate-spin"></div>
                         <span className="text-sm font-medium">
                           Cargando datos...
@@ -269,13 +249,11 @@ export function DataTable<T, F extends Record<string, any>>({
                         {columns.map((col, colIdx) => (
                           <td
                             key={colIdx}
-                            className={`py-4 px-6 text-sm text-gray-600 ${col.className || ""}`}
+                            className="py-4 px-6 text-sm text-gray-600"
                           >
                             <div
                               className={
-                                colIdx === 0 && !col.className
-                                  ? "font-bold text-gray-900"
-                                  : ""
+                                colIdx === 0 ? "font-bold text-gray-900" : ""
                               }
                             >
                               {col.render
@@ -289,15 +267,13 @@ export function DataTable<T, F extends Record<string, any>>({
                         ))}
                         <td className="py-4 px-6 text-right">
                           <div className="flex justify-end gap-1 transition-opacity">
-                            {/* AJUSTE: Botón Ver (Ojo) - Se integra mediante la prop onView */}
                             {onView && (
                               <ActionButton
                                 icon={<RiEyeLine size={18} />}
                                 onClick={() => onView?.(item)}
-                                color="text-emerald-500 hover:bg-emerald-50"
+                                color="text-[#dc2b1a] hover:bg-red-50"
                               />
                             )}
-                            {/* Botones de acción existentes */}
                             {onEdit && (
                               <ActionButton
                                 icon={<RiEdit2Line />}
@@ -315,7 +291,6 @@ export function DataTable<T, F extends Record<string, any>>({
                           </div>
                         </td>
                       </tr>
-                      {/* Panel de Expansion */}
                       {expandableRowRender && expandedRows.has(rowIdx) && (
                         <tr>
                           <td
@@ -332,7 +307,6 @@ export function DataTable<T, F extends Record<string, any>>({
                   ))
                 )}
 
-                {/* Estado vacio y mensaje personalizado */}
                 {!loading && currentItems.length === 0 && (
                   <tr>
                     <td
@@ -357,7 +331,6 @@ export function DataTable<T, F extends Record<string, any>>({
             </table>
           </div>
 
-          {/* Mobile */}
           <div className="md:hidden divide-y divide-gray-100">
             {loading ? (
               <div className="py-20 text-center text-gray-400">
@@ -376,9 +349,7 @@ export function DataTable<T, F extends Record<string, any>>({
                         className="flex justify-between items-center text-sm"
                       >
                         <span className="font-black text-gray-400 uppercase text-[10px] tracking-tighter">
-                          {typeof col.header === "function"
-                            ? (col.header as Function)()
-                            : (col.header as ReactNode)}
+                          {col.header}
                         </span>
                         <span
                           className={`text-gray-800 ${colIdx === 0 ? "font-bold" : ""}`}
@@ -410,40 +381,39 @@ export function DataTable<T, F extends Record<string, any>>({
                           <RiArrowDownSLine
                             className={`size-4 transition-transform ${expandedRows.has(rowIdx) ? "rotate-180" : ""}`}
                           />
-                          {expandedRows.has(rowIdx) ? "Cerrar" : "Ver más"}
+                          {expandedRows.has(rowIdx) ? "Cerrar" : "Detalles"}
                         </button>
                       ) : (
                         onView && (
                           <button
                             onClick={() => onView?.(item)}
-                            className="text-emerald-500 font-black text-xs uppercase flex items-center gap-1"
+                            className="flex-1 sm:flex-none bg-[#dc2b1a] text-white px-4 py-3 rounded-2xl font-black text-[10px] uppercase flex items-center justify-center gap-2 shadow-lg shadow-red-100 active:scale-95 transition-all w-full"
                           >
-                            <RiEyeLine /> Ver
+                            <RiEyeLine size={16} /> Ver Farmacia
                           </button>
                         )
                       )}
 
-                      <div className="flex gap-4">
+                      <div className="flex gap-2 w-full sm:w-auto">
                         {onEdit && (
                           <button
                             onClick={() => onEdit?.(item)}
-                            className="text-blue-600 font-black text-xs uppercase flex items-center gap-1"
+                            className="flex-1 sm:flex-none p-3 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors flex items-center justify-center"
                           >
-                            <RiEdit2Line /> Editar
+                            <RiEdit2Line size={18} />
                           </button>
                         )}
                         {onDelete && (
                           <button
                             onClick={() => onDelete?.(item)}
-                            className="text-red-500 font-black text-xs uppercase flex items-center gap-1"
+                            className="flex-1 sm:flex-none p-3 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center"
                           >
-                            <RiDeleteBin6Line /> Eliminar
+                            <RiDeleteBin6Line size={18} />
                           </button>
                         )}
                       </div>
                     </div>
                   </div>
-                  {/* Expansion en Movil */}
                   {expandableRowRender && expandedRows.has(rowIdx) && (
                     <div className="px-5 pb-5 animate-in slide-in-from-top-2 duration-200">
                       <div className="pt-4 border-t border-gray-100">
@@ -455,7 +425,6 @@ export function DataTable<T, F extends Record<string, any>>({
               ))
             )}
 
-            {/* AJUSTE: Estado Vacío para Vista Móvil */}
             {!loading && currentItems.length === 0 && (
               <div className="py-16 text-center">
                 <div className="flex flex-col items-center justify-center gap-3 text-gray-500">
@@ -472,11 +441,10 @@ export function DataTable<T, F extends Record<string, any>>({
               </div>
             )}
           </div>
-          {renderFooter && renderFooter()}
         </div>
+        {renderFooter && renderFooter()}
       </div>
 
-      {/* --- Paginacion --- */}
       <Pagination
         current={currentPage}
         total={totalPages}
@@ -491,7 +459,6 @@ export function DataTable<T, F extends Record<string, any>>({
   );
 }
 
-// Sub-componentes pequeños para mantener el render principal limpio
 function ActionButton({
   icon,
   onClick,
@@ -523,7 +490,6 @@ function Pagination({
 }: any) {
   const [inputValue, setInputValue] = useState(current.toString());
 
-  // Sincronizar input con el cambio de página externo
   useEffect(() => {
     setInputValue(current.toString());
   }, [current]);
@@ -558,7 +524,6 @@ function Pagination({
       </p>
 
       <div className="flex items-center gap-6">
-        {/* Ir a página */}
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">
             Ir a

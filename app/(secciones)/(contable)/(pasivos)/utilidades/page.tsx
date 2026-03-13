@@ -157,7 +157,6 @@ function UtilidadSection({
             {
               header: "MONTO",
               key: "monto",
-              className: "text-right",
               render: (i: MontoItem) => (
                 <span className="font-bold text-gray-600">
                   ${" "}

@@ -83,7 +83,7 @@ export default function ActivosIntangiblesPage() {
           >
             <RiAddLine
               className="group-hover:rotate-90 transition-transform duration-300"
-              size={20}
+              size={22}
             />
             Agregar Activo
           </button>

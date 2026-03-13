@@ -6,6 +6,7 @@ import {
   RiArrowDownSLine,
   RiRestartLine,
   RiCheckLine,
+  RiSearchLine,
 } from "react-icons/ri";
 
 export type FilterOption = string | { label: string; value: string };
@@ -28,12 +29,18 @@ export function MultiSelectFilter({
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  const [searchOption, setSearchOption] = useState("");
+
   const normalizedOptions = useMemo(() => {
-    return options.map((opt) => {
-      if (typeof opt === "string") return { label: opt, value: opt };
-      return opt;
-    });
-  }, [options]);
+    return options
+      .map((opt) => {
+        if (typeof opt === "string") return { label: opt, value: opt };
+        return opt;
+      })
+      .filter((opt) =>
+        opt.label.toLowerCase().includes(searchOption.toLowerCase()),
+      );
+  }, [options, searchOption]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -89,6 +96,18 @@ export function MultiSelectFilter({
       {isOpen && (
         <div className="absolute top-full mt-2 left-0 bg-white border border-gray-100 rounded-2xl shadow-xl z-50 animate-in fade-in zoom-in-95 duration-200 min-w-[220px]">
           <div className="p-2">
+            <div className="px-2 pb-2">
+              <div className="relative">
+                <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-3" />
+                <input
+                  type="text"
+                  placeholder="Buscar..."
+                  className="w-full pl-8 pr-3 py-2 bg-gray-50 border border-gray-100 rounded-xl outline-none text-xs font-medium focus:bg-white focus:border-blue-500 transition-all"
+                  value={searchOption}
+                  onChange={(e) => setSearchOption(e.target.value)}
+                />
+              </div>
+            </div>
             <div
               className="flex items-center gap-2 px-2 py-1.5 hover:bg-gray-50 rounded cursor-pointer transition-colors"
               onClick={onToggleAll}
@@ -150,7 +169,7 @@ export function FilterContainer({
   className,
 }: {
   children: React.ReactNode;
-  onReset?: () => void; // kept for backward compat, no longer used here
+  onReset?: () => void;
   className?: string;
 }) {
   return (

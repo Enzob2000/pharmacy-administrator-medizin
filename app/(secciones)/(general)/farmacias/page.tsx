@@ -6,6 +6,7 @@ import DashboardLayout from "@/components/ui/layout/layout";
 import {
   columns,
   Farmacia,
+  FILTER_CONFIG,
 } from "@/features/general/farmacias/types/farmacias.constants";
 import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { VerFarmaciaModal } from "@/features/general/farmacias/components/VerFarmaciaModal";
@@ -20,7 +21,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 export default function FarmaciasPage() {
   const { profile } = useAuthStore();
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState({});
+  const [filters, setFilters] = useState<any>({});
   const [isAddingPharmacy, setIsAddingPharmacy] = useState(false);
   const [selectedPharmacy, setSelectedPharmacy] = useState<any>(null);
   const resetFiltersRef = useRef<(() => void) | null>(null);
@@ -38,6 +39,7 @@ export default function FarmaciasPage() {
   }>({ show: false, id: null, name: "" });
 
   const groupId = useAuthStore((state) => state.profile?.id_group);
+  console.log("ID DE GRUPO", groupId);
 
   const { data, isLoading, error, refetch } = useApiQuery<Farmacia[]>(
     ["farmacias", groupId],
@@ -70,11 +72,11 @@ export default function FarmaciasPage() {
   });
 
   const handleDelete = (item: Farmacia) => {
-    setDeleteDialog({ show: true, id: item.id_pharmacy, name: item.name });
+    setDeleteDialog({ show: true, id: item.id, name: item.name });
   };
 
   const handleFilterChange = useCallback((newFilters: any) => {
-    setFilters((prev) => {
+    setFilters((prev: any) => {
       if (JSON.stringify(prev) === JSON.stringify(newFilters)) return prev;
       return newFilters;
     });
@@ -91,12 +93,50 @@ export default function FarmaciasPage() {
           onView={(item) => setSelectedPharmacy(item)}
           // onEdit={(item: any) => console.log("Editando", item.name)}
           onDelete={handleDelete}
+          filterFn={(item, filter, search) => {
+            const s = search.toLowerCase();
+            const matchesSearch =
+              !search ||
+              item.name.toLowerCase().includes(s) ||
+              item.rif.toLowerCase().includes(s) ||
+              (item.health_code &&
+                item.health_code.toLowerCase().includes(s)) ||
+              (item.name_group && item.name_group.toLowerCase().includes(s)) ||
+              (item.active_modules &&
+                item.active_modules.some((mod) => {
+                  const translated =
+                    mod === "DigitalBilling"
+                      ? "facturación"
+                      : mod === "Accounting"
+                        ? "contabilidad"
+                        : mod.toLowerCase();
+                  return (
+                    translated.includes(s) || mod.toLowerCase().includes(s)
+                  );
+                }));
+
+            const matchesStatus =
+              !filter.status ||
+              filter.status.length === 0 ||
+              filter.status.includes(item.status);
+
+            const matchesModules =
+              !filter.active_modules ||
+              filter.active_modules.length === 0 ||
+              (item.active_modules &&
+                filter.active_modules.some((m: string) =>
+                  item.active_modules.includes(m),
+                ));
+
+            return matchesSearch && matchesStatus && matchesModules;
+          }}
           filterComponent={
             <FilterGeneral
+              config={FILTER_CONFIG}
               onFilterChange={handleFilterChange}
-              // onResetRef={(fn) => {
-              //   resetFiltersRef.current = fn;
-              // }}
+              onResetRef={(fn) => {
+                resetFiltersRef.current = fn;
+              }}
             />
           }
           externalFilters={filters}
