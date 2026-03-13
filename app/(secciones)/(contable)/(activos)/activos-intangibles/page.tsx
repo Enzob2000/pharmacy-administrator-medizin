@@ -73,7 +73,7 @@ export default function ActivosIntangiblesPage() {
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-700">
         <PageHeader
-          title="Activos Intangibles"
+          title="Activos Tangibles"
           pharmacyName={selectedPharmacy?.name}
         >
           <button

@@ -75,36 +75,34 @@ export default function ActivosTangiblesPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex h-full">
-        {/* Content */}
-        <div className="p-8 md:p-12 animate-in fade-in duration-500">
-          <PageHeader
-            title="Activos Tangibles"
-            pharmacyName={selectedPharmacy?.name}
+      {/* Content */}
+      <div className="p-8 md:p-12 animate-in fade-in duration-500">
+        <PageHeader
+          title="Activos Tangibles"
+          pharmacyName={selectedPharmacy?.name}
+        >
+          <button
+            onClick={() => setIsAdding(true)}
+            disabled={!selectedPharmacy}
+            className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
           >
-            <button
-              onClick={() => setIsAdding(true)}
-              disabled={!selectedPharmacy}
-              className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
-            >
-              <RiAddLine
-                className="group-hover:rotate-90 transition-transform duration-300"
-                size={22}
-              />
-              Agregar Activo
-            </button>
-          </PageHeader>
-
-          <div className="max-w-4xl bg-white rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.04)] border border-gray-100/50 overflow-hidden backdrop-blur-sm">
-            <DataTable
-              data={tangibles}
-              columns={columns}
-              renderFooter={renderFooter}
-              loading={isLoading}
-              emptyTitle="No hay activos tangibles"
-              emptyDescription="Comience agregando su primer activo físico."
+            <RiAddLine
+              className="group-hover:rotate-90 transition-transform duration-300"
+              size={22}
             />
-          </div>
+            Agregar Activo
+          </button>
+        </PageHeader>
+
+        <div className="max-w-4xl bg-white rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.04)] border border-gray-100/50 overflow-hidden backdrop-blur-sm">
+          <DataTable
+            data={tangibles}
+            columns={columns}
+            renderFooter={renderFooter}
+            loading={isLoading}
+            emptyTitle="No hay activos tangibles"
+            emptyDescription="Comience agregando su primer activo físico."
+          />
         </div>
       </div>
 

@@ -63,17 +63,22 @@ export default function AuthSync() {
           name_group: sessUser.name_group || "",
         });
 
-        // --- Lógica de Selección de Vista Automática ---
-        if (sessPermits.includes("Admin")) {
-          setView("OPERATIVA");
-        } else if (
-          sessPermits.includes("Gestion y Contable") ||
-          sessPermits.includes("Contable") ||
-          sessPermits.includes("Administrativo")
-        ) {
-          setView("CONTABLE");
-        } else if (sessPermits.includes("Gestion")) {
-          setView("OPERATIVA");
+        // --- Lógica de Selección de Vista Automática (Solo al inicio) ---
+        const currentViewInStore = useViewStore.getState().view;
+        // Solo cambiamos automáticamente si no hay un perfil previo (inicio de sesión limpio)
+        // o si los permisos cambiaron radicalmente y la vista actual ya no es válida.
+        if (!storedProfile) {
+          if (sessPermits.includes("Admin")) {
+            setView("OPERATIVA");
+          } else if (
+            sessPermits.includes("Gestion y Contable") ||
+            sessPermits.includes("Contable") ||
+            sessPermits.includes("Administrativo")
+          ) {
+            setView("CONTABLE");
+          } else if (sessPermits.includes("Gestion")) {
+            setView("OPERATIVA");
+          }
         }
       }
 

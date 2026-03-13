@@ -21,7 +21,8 @@ export function PageHeader({
   const { view } = useViewStore();
 
   // Determinamos si se deben mostrar las acciones (solo en GESTION y ADMINISTRATIVO)
-  const showActions = view === "OPERATIVA" || view === "ADMINISTRATIVO";
+  const showActions =
+    view === "OPERATIVA" || view === "ADMINISTRATIVO" || view === "CONTABLE";
 
   return (
     <div

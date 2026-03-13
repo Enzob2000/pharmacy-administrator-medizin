@@ -48,7 +48,6 @@ export default function BancosPage() {
           {canCreateInAccounting && (
             <button
               onClick={() => setIsModalOpen(true)}
-              disabled={!selectedPharmacy}
               className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
             >
               <RiAddLine
