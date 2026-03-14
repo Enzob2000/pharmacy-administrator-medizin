@@ -105,6 +105,8 @@ export default function UsuariosPage() {
     (u) => u.credentials?.user !== profile?.email,
   );
 
+  console.log("Datos: ", JSON.stringify(profile, null, 2));
+
   return (
     <DashboardLayout>
       <div className="flex flex-col gap-8 p-4 md:p-8 animate-in fade-in duration-700">

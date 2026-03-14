@@ -15,69 +15,25 @@ export default function ActivosCorrientesPage() {
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
   const date = new Date();
-  const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const periodoActual = `${year}_${month}`;
+
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
 
   const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}`,
+    ["reporte-mensual", id_doc],
+    `/admin/reportes/${id_doc}`,
     { enabled: !!id_doc },
   );
-
-  const { data: data2, isLoading: isLoading2 } = useApiQuery<any>(
-    ["reporte-mensual", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}/pasivos/impuesto`,
-    { enabled: !!id_doc },
-  );
-
-  console.log("DATOS", JSON.stringify(data2, null, 2));
-
-  // 1. Prueba de IVA Débito
-  const { data: resDebito, isLoading: loadingDebito } = useApiQuery<any>(
-    ["test-iva-debito", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}/activos/iva-debito`,
-    {
-      method: "POST",
-      // body: {
-      //   base_imponible: 1000, // Monto de prueba
-      //   iva_a_declarar: 160, // Monto de prueba
-      // },
-      enabled: !!id_doc,
-    },
-  );
-
-  // 2. Prueba de IVA Crédito
-  const { data: resCredito, isLoading: loadingCredito } = useApiQuery<any>(
-    ["test-iva-credito", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}/activos/iva-credito`,
-    {
-      method: "POST",
-      // body: {
-      //   base_imponible: 500, // Monto de prueba
-      //   iva_a_declarar: 80, // Monto de prueba
-      // },
-      enabled: !!id_doc,
-    },
-  );
-
-  // Monitoreo de resultados en consola
-  useEffect(() => {
-    if (resDebito) {
-      console.log("🚀 Resultado POST IVA Débito:", resDebito);
-    }
-    if (resCredito) {
-      console.log("🚀 Resultado POST IVA Crédito:", resCredito);
-    }
-  }, [resDebito, resCredito]);
 
   const secciones = useMemo(() => {
     const corrientes = data?.activos?.activos_corrientes;
-    const isrlList = Array.isArray(corrientes?.isrl) ? corrientes.isrl : [];
 
     return {
-      isrl_retencion: isrlList.filter((i) => i.nombre?.includes("RETEN")) || [],
-      isrl_anticipo:
-        isrlList.filter((i) => i.nombre?.includes("ANTICIP")) || [],
+      isrl_retencion: corrientes?.isrl_retenido || [],
+      isrl_anticipo: corrientes?.isrl_anticipo || [],
       iva_debito: corrientes?.iva_debito
         ? [{ nombre: "IVA DEBITO", monto: corrientes.iva_debito }]
         : [],

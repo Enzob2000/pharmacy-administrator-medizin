@@ -120,11 +120,11 @@ export interface ReporteFinanciero {
       material_medico: any[];
       miscelaneos: any[];
     };
-    // REVISADO: Tu JSON muestra que IVA son números, no arrays.
     activos_corrientes: {
-      isrl: ItemNombreMonto[]; // El único que se mantiene como array
-      iva_debito: number; // Cambiado de array a number según tu JSON
-      iva_credito: number; // Cambiado de array a number según tu JSON
+      isrl_retenido: ItemNombreMonto[];
+      isrl_anticipo: ItemNombreMonto[];
+      iva_debito: number;
+      iva_credito: number;
     };
     activos_tangibles: ItemFinanciero[];
     activos_depreciables: ItemFinanciero[];

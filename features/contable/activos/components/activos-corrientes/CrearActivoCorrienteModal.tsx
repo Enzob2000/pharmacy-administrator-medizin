@@ -45,21 +45,28 @@ export default function RegistrarActivoCorrienteModal({
     }
 
     const date = new Date();
-    const id_doc = `${selectedPharmacy.id}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const periodoActual = `${year}_${month}`;
 
-    // El nombre se define automáticamente según el tipo seleccionado
-    const label =
-      formData.tipo === "isrl-retenido" ? "ISRL RETENIDO" : "ANTICIPO ISRL";
+    const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+    const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
+
+    if (!id_doc) return;
+
+    // Determinamos el endpoint basado en el tipo
+    const endpointSuffix =
+      formData.tipo === "islr-retenido" ? "isrl_retenido" : "isrl_anticipo";
 
     const payload = {
-      nombre: label,
+      nombre:
+        formData.tipo === "islr-retenido" ? "ISRL RETENIDO" : "ANTICIPO ISRL",
       monto: parseFloat(formData.monto),
     };
 
     mutate(
       {
-        // Se envía a la ruta genérica de isrl
-        url: `/admin/reportes/${id_doc}/activos/isrl`,
+        url: `/admin/reportes/${id_doc}/activos/${endpointSuffix}`,
         body: payload,
       },
       {
@@ -69,7 +76,7 @@ export default function RegistrarActivoCorrienteModal({
             show: true,
             type: "success",
             title: "¡Registro Exitoso!",
-            message: `Se ha registrado el ${label} correctamente.`,
+            message: `Se ha registrado el ${payload.nombre} correctamente.`,
           });
           setFormData({ tipo: "isrl-retenido", monto: "" });
         },

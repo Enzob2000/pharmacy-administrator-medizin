@@ -42,17 +42,26 @@ export default function ActivosTangiblesPage() {
   }, [tangibles]);
 
   const columns = [
-    { header: "NOMBRE", key: "nombre" },
     {
-      header: "COSTO",
+      header: "NOMBRE DEL ACTIVO",
+      key: "nombre",
+      className:
+        "py-6 px-10 text-[10px] font-black text-[#0061FF] uppercase tracking-tighter",
+      headerClassName: "text-left px-10",
+    },
+    {
+      header: "COSTO ADQUISICIÓN",
       key: "costo",
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-[#0061FF] uppercase tracking-tighter",
+      className: "text-right px-10 py-6 font-bold text-gray-700",
       render: (item: ItemFinanciero) => (
-        <div className="text-right font-bold text-gray-600">
+        <span className="tabular-nums">
           ${" "}
           {(item.costo ?? 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
           })}
-        </div>
+        </span>
       ),
     },
   ];

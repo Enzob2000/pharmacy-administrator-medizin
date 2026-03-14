@@ -132,13 +132,13 @@ export function RegistrarFacturaModal({
       numero_factura: "",
       fecha_factura: "",
       fecha_vencimiento: "",
-      monto_exento: "0",
-      base_imponible: "0",
-      iva: "0",
-      descuento: "0",
-      monto_total: "0",
+      monto_exento: "",
+      base_imponible: "",
+      iva: "",
+      descuento: "",
+      monto_total: "",
       retiene_iva: false,
-      monto: "0",
+      monto: "",
     });
   };
 

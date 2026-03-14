@@ -79,11 +79,11 @@ export default function CuentasPage() {
               data={cuentasEmpleados}
               total={`${calcTotal(cuentasEmpleados)} USD`}
             />
-            <AccountsTable
+            {/* <AccountsTable
               title="Otros"
               data={cuentasOtros}
               total={`${calcTotal(cuentasOtros)} USD`}
-            />
+            /> */}
           </div>
         )}
       </div>

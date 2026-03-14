@@ -36,8 +36,6 @@ export default function LoginForm() {
         body: JSON.stringify({ username, password }),
       });
 
-      // // console.log(apiResponse);
-
       if (!apiResponse.ok) {
         const errorData = await apiResponse.json().catch(() => ({}));
         setError(
@@ -49,10 +47,10 @@ export default function LoginForm() {
 
       const userData = await apiResponse.json();
 
-      // console.log(
-      //   "[LOGIN_DEBUG] Full userData:",
-      //   JSON.stringify(userData, null, 2),
-      // );
+      console.log(
+        "[LOGIN_DEBUG] Full userData:",
+        JSON.stringify(userData, null, 2),
+      );
       // console.log("[LOGIN_DEBUG] Status:", apiResponse.status);
 
       const result = await signIn("credentials", {

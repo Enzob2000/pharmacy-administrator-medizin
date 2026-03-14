@@ -8,6 +8,11 @@ declare module "next-auth" {
       email?: string | null;
       image?: string | null;
       role?: string;
+      id_group?: string;
+      name_group?: string;
+      id_user?: string;
+      permits?: string[];
+      pharmacies?: any[];
     };
     accessToken?: string;
     refreshToken?: string;
@@ -20,6 +25,11 @@ declare module "next-auth" {
     email?: string | null;
     image?: string | null;
     role?: string;
+    id_group?: string;
+    name_group?: string;
+    id_user?: string;
+    permits?: string[];
+    pharmacies?: any[];
     accessToken?: string;
     refreshToken?: string;
     accessTokenExpires?: number;
@@ -37,6 +47,11 @@ declare module "next-auth/jwt" {
       email?: string | null;
       image?: string | null;
       role?: string;
+      id_group?: string;
+      name_group?: string;
+      id_user?: string;
+      permits?: string[];
+      pharmacies?: any[];
     };
     error?: string;
   }

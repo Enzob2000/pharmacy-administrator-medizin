@@ -65,7 +65,7 @@ export default function RegistrarCuentaModal({
     const endpointMap: Record<string, string> = {
       cliente: "cxc-cliente",
       empleado: "cxc-empleado",
-      otro: "cxc-otro",
+      // otro: "cxc-otro",
     };
 
     const targetEndpoint = endpointMap[formData.tipo];
@@ -142,7 +142,7 @@ export default function RegistrarCuentaModal({
               >
                 <option value="cliente">Cuenta por Cobrar: Cliente</option>
                 <option value="empleado">Cuenta por Cobrar: Empleado</option>
-                <option value="otro">Cuenta por Cobrar: Otros</option>
+                {/* <option value="otro">Cuenta por Cobrar: Otros</option> */}
               </select>
             </div>
 

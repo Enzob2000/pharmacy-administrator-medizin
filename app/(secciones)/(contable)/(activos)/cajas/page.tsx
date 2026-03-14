@@ -143,6 +143,9 @@ export default function CajaPage() {
 
   const renderCajaDetail = (item: any) => {
     const isGeneral = activeTab === "GENERAL";
+    const fmt = (val: any) =>
+      Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
+
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 ring-1 ring-slate-100 rounded-[2.5rem] p-8 bg-white shadow-inner animate-in zoom-in-95 duration-300">
         {isGeneral ? (
@@ -172,6 +175,10 @@ export default function CajaPage() {
               <div className="grid grid-cols-1 gap-4">
                 <DetailItem label="Empresa" value={item.nombre_empresa} />
                 <DetailItem label="RIF" value={item.rif} />
+                <DetailItem
+                  label="Retiene IVA"
+                  value={item.retiene_iva ? "Sí" : "No"}
+                />
               </div>
             </div>
             <div className="space-y-4 bg-emerald-50/30 p-6 rounded-[2rem] border border-emerald-100/50">
@@ -181,25 +188,22 @@ export default function CajaPage() {
               </h4>
               <div className="grid grid-cols-2 gap-4">
                 <DetailItem
+                  label="Monto Exento"
+                  value={`$ ${fmt(item.monto_exento)}`}
+                />
+                <DetailItem
                   label="Base Imponible"
-                  value={`$ ${Number(item.base_imponible || 0).toLocaleString()}`}
+                  value={`$ ${fmt(item.base_imponible)}`}
                 />
-                <DetailItem
-                  label="Exento"
-                  value={`$ ${Number(item.monto_exento || 0).toLocaleString()}`}
-                />
-                <DetailItem
-                  label="IVA"
-                  value={`$ ${Number(item.iva || 0).toLocaleString()}`}
-                />
+                <DetailItem label="IVA" value={`$ ${fmt(item.iva)}`} />
                 <DetailItem
                   label="Descuento"
-                  value={`$ ${Number(item.descuento || 0).toLocaleString()}`}
+                  value={`$ ${fmt(item.descuento)}`}
                 />
                 <div className="col-span-2 pt-4 border-t border-emerald-100">
                   <DetailItem
                     label="MONTO TOTAL"
-                    value={`$ ${Number(item.monto_total || 0).toLocaleString()}`}
+                    value={`$ ${fmt(item.monto_total)}`}
                     highlight
                   />
                 </div>
@@ -228,7 +232,7 @@ export default function CajaPage() {
               </h4>
               <DetailItem
                 label="Monto Total"
-                value={`$ ${Number(item.monto || 0).toLocaleString()}`}
+                value={`$ ${fmt(item.monto)}`}
                 highlight
               />
             </div>

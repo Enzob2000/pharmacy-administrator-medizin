@@ -42,6 +42,16 @@ export function CrearAgenteModal({
     handlePhoneBodyChange,
   } = useCrearAgenteForm(isOpen, onClose);
 
+  const passChecks = {
+    length: formData.password.length >= 6,
+    uppercase: /[A-Z]/.test(formData.password),
+    lowercase: /[a-z]/.test(formData.password),
+    number: /[0-9]/.test(formData.password),
+    match:
+      formData.password === formData.confirmPassword &&
+      formData.password !== "",
+  };
+
   return (
     <>
       <MultiStepModal
@@ -56,7 +66,7 @@ export function CrearAgenteModal({
         backLabel="Atrás"
         isSubmitting={isPending}
       >
-        <div className="space-y-8 animate-in fade-in duration-300">
+        <div className="space-y-6 animate-in fade-in duration-300">
           <h3 className="text-xl font-bold text-blue-600">
             Características del Agente
           </h3>
@@ -64,15 +74,25 @@ export function CrearAgenteModal({
           {/* PASO 1: DATOS Y PERMISOS */}
           {step === 1 && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-              <div className="space-y-4">
-                <FormInput
-                  label="Nombre del Agente"
-                  placeholder="Pepe"
-                  value={formData.nombreAgente}
-                  onChange={(v) =>
-                    setFormData({ ...formData, nombreAgente: v })
-                  }
-                />
+              <div className="space-y-4 gap-6 md:pl-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormInput
+                    label="Nombre del Agente"
+                    placeholder="Pepe"
+                    value={formData.nombreAgente}
+                    onChange={(v) =>
+                      setFormData({ ...formData, nombreAgente: v })
+                    }
+                  />
+                  <FormInput
+                    label="Fecha de Nacimiento"
+                    type="date"
+                    value={formData.birth_date}
+                    onChange={(v) =>
+                      setFormData({ ...formData, birth_date: v })
+                    }
+                  />
+                </div>
                 <FormInput
                   label="Email"
                   placeholder="ejemplo@correo.com"
@@ -118,18 +138,18 @@ export function CrearAgenteModal({
                     ...pharmacyOptions,
                   ]}
                 />
-                <FormInput
-                  label="Registro Sanitario"
-                  placeholder="Nro. Registro"
-                  value={formData.sanitary_registration_number}
-                  onChange={(v) =>
-                    setFormData({
-                      ...formData,
-                      sanitary_registration_number: v,
-                    })
-                  }
-                />
                 <div className="grid grid-cols-2 gap-4">
+                  <FormInput
+                    label="Registro Sanitario"
+                    placeholder="Nro. Registro"
+                    value={formData.sanitary_registration_number}
+                    onChange={(v) =>
+                      setFormData({
+                        ...formData,
+                        sanitary_registration_number: v,
+                      })
+                    }
+                  />
                   <FormInput
                     label="Registro MPP"
                     placeholder="MPP..."
@@ -138,18 +158,10 @@ export function CrearAgenteModal({
                       setFormData({ ...formData, mpp_registration: v })
                     }
                   />
-                  <FormInput
-                    label="Fecha de Nacimiento"
-                    type="date"
-                    value={formData.birth_date}
-                    onChange={(v) =>
-                      setFormData({ ...formData, birth_date: v })
-                    }
-                  />
                 </div>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-4 w-[90%] md:ml-6 px-2">
                 <label className="text-sm font-bold text-gray-700">
                   Asignar Cargos <span className="text-red-500">*</span>
                 </label>
@@ -181,29 +193,53 @@ export function CrearAgenteModal({
 
           {/* PASO 2: CREDENCIALES */}
           {step === 2 && (
-            <div className="max-w-xl space-y-6">
-              <FormInput
-                label="Nombre de usuario"
-                placeholder="Escribe aquí"
-                value={formData.username}
-                onChange={(v) => setFormData({ ...formData, username: v })}
-              />
-              <FormInput
-                label="Contraseña"
-                type="password"
-                placeholder="Contraseña"
-                value={formData.password}
-                onChange={(v) => setFormData({ ...formData, password: v })}
-              />
-              <FormInput
-                label="Confirmar Contraseña"
-                type="password"
-                placeholder="Confirmar Contraseña"
-                value={formData.confirmPassword}
-                onChange={(v) =>
-                  setFormData({ ...formData, confirmPassword: v })
-                }
-              />
+            <div className="max-w-4xl space-y-6 px-3">
+              <div className="flex flex-col md:flex-row gap-12 animate-in fade-in slide-in-from-right-4 duration-500">
+                <div className="flex-1 space-y-8">
+                  <FormInput
+                    label="Usuario o correo"
+                    required
+                    placeholder="Ej: admin@grupo.com"
+                    value={formData.username}
+                    onChange={(v) => setFormData({ ...formData, username: v })}
+                  />
+                  <FormInput
+                    label="Contraseña"
+                    type="password"
+                    required
+                    placeholder="••••••••"
+                    value={formData.password}
+                    onChange={(v) => setFormData({ ...formData, password: v })}
+                  />
+                  <FormInput
+                    label="Confirmar contraseña"
+                    type="password"
+                    required
+                    placeholder="••••••••"
+                    value={formData.confirmPassword}
+                    onChange={(v) =>
+                      setFormData({ ...formData, confirmPassword: v })
+                    }
+                  />
+                </div>
+
+                <div className="w-full md:w-80 pt-12 space-y-3 md:pl-12">
+                  <CheckItem
+                    label="Mínimo 6 caracteres"
+                    active={passChecks.length}
+                  />
+                  <CheckItem
+                    label="Una mayúscula"
+                    active={passChecks.uppercase}
+                  />
+                  <CheckItem
+                    label="Una minúscula"
+                    active={passChecks.lowercase}
+                  />
+                  <CheckItem label="Un número" active={passChecks.number} />
+                  <CheckItem label="Coinciden" active={passChecks.match} />
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -222,5 +258,20 @@ export function CrearAgenteModal({
         }}
       />
     </>
+  );
+}
+
+function CheckItem({ label, active }: { label: string; active: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div
+        className={`size-3 rounded-full transition-colors ${active ? "bg-green-500" : "bg-gray-200"}`}
+      />
+      <span
+        className={`text-[11px] font-bold ${active ? "text-gray-800" : "text-gray-400"}`}
+      >
+        {label}
+      </span>
+    </div>
   );
 }

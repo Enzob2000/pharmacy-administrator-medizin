@@ -46,8 +46,8 @@ export function DetalleFacturaModal({
             }
           />
           <DetailItem
-            label="Monto"
-            value={`$ ${data.monto?.toLocaleString("es-VE", { minimumFractionDigits: 2 })}`}
+            label="Monto Total"
+            value={`$ ${Number(data.monto || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
             bold
           />
         </div>
@@ -55,6 +55,32 @@ export function DetalleFacturaModal({
         <div className="pt-4 border-t border-gray-200">
           <DetailItem label="Nombre / Empresa" value={data.nombre} fullWidth />
         </div>
+
+        {data.tipo === "General" && (
+          <div className="pt-4 border-t border-gray-200 grid grid-cols-2 gap-6">
+            <DetailItem label="RIF" value={data.rif || "---"} />
+            <DetailItem
+              label="Retiene IVA"
+              value={data.retiene_iva ? "Sí" : "No"}
+            />
+            <DetailItem
+              label="Monto Exento"
+              value={`$ ${Number(data.monto_exento || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+            />
+            <DetailItem
+              label="Base Imponible"
+              value={`$ ${Number(data.base_imponible || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+            />
+            <DetailItem
+              label="IVA"
+              value={`$ ${Number(data.iva || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+            />
+            <DetailItem
+              label="Descuento"
+              value={`$ ${Number(data.descuento || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+            />
+          </div>
+        )}
 
         {data.observaciones && (
           <div className="pt-4 border-t border-gray-200">

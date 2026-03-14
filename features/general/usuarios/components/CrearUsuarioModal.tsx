@@ -359,7 +359,7 @@ export function CrearUsuarioModal({
                 <FormInput
                   label="Usuario / Email"
                   required
-                  placeholder="maria.admin"
+                  placeholder="maria"
                   value={formData.user}
                   onChange={(v) => setFormData({ ...formData, user: v })}
                 />

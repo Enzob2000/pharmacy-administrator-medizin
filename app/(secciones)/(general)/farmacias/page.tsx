@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import {
@@ -82,6 +82,37 @@ export default function FarmaciasPage() {
     });
   }, []);
 
+  const dynamicFilterConfig = useMemo(() => {
+    if (!data) return FILTER_CONFIG;
+
+    const moduleSet = new Set<string>();
+    data.forEach((pharmacy) => {
+      if (pharmacy.active_modules) {
+        pharmacy.active_modules.forEach((mod) => moduleSet.add(mod));
+      }
+    });
+
+    const dynamicModuleOptions = Array.from(moduleSet).map((mod) => {
+      const label =
+        mod === "DigitalBilling"
+          ? "Facturación"
+          : mod === "Accounting"
+            ? "Contabilidad"
+            : mod.charAt(0).toUpperCase() + mod.slice(1).toLowerCase();
+      return { label, value: mod };
+    });
+
+    return FILTER_CONFIG.map((config) => {
+      if (config.key === "active_modules") {
+        return {
+          ...config,
+          options: dynamicModuleOptions,
+        };
+      }
+      return config;
+    });
+  }, [data]);
+
   return (
     <DashboardLayout>
       <div className="p-4 md:p-10">
@@ -132,7 +163,7 @@ export default function FarmaciasPage() {
           }}
           filterComponent={
             <FilterGeneral
-              config={FILTER_CONFIG}
+              config={dynamicFilterConfig}
               onFilterChange={handleFilterChange}
               onResetRef={(fn) => {
                 resetFiltersRef.current = fn;

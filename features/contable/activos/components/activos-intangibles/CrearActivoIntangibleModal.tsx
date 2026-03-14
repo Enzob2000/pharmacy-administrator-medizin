@@ -92,8 +92,9 @@ export default function CraerActivoIntangibleModal({
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["activos-intangibles"] });
-
+          queryClient.invalidateQueries({
+            queryKey: ["reporte-mensual", id_doc],
+          });
           setNotification({
             show: true,
             type: "success",

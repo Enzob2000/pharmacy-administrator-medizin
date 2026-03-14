@@ -67,6 +67,9 @@ api.interceptors.request.use(
               userData: JSON.stringify({
                 ...data,
                 user: (session as any)?.user,
+                // Asegurarnos de que si el backend no devolvió el user,
+                // inyectemos el que ya teníamos en la sesión
+                admin: (session as any)?.user,
               }),
               redirect: false,
             });
@@ -168,6 +171,7 @@ api.interceptors.response.use(
                 token: newToken,
                 refresh_token: data.refresh_token || refreshToken,
                 user: (session as any)?.user,
+                admin: (session as any)?.user, // Para compatibilidad con la lógica de extraer datos
                 expires_in: data.expires_in || 3600,
               }),
               redirect: false,

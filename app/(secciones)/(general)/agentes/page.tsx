@@ -16,7 +16,7 @@ import api from "@/lib/axios";
 import { DeleteConfirmDialog } from "@/components/shared/modals/DeleteConfirmDialog";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useAuthStore } from "@/store/useAuthStore";
-import axios from "axios";
+import { VerAgenteModal } from "@/features/general/agentes/components/VerAgenteModal";
 
 export default function AgentesPage() {
   const { profile } = useAuthStore();
@@ -31,6 +31,13 @@ export default function AgentesPage() {
     title: string;
     message: string;
   }>({ show: false, type: "success", title: "", message: "" });
+  const [isViewingAgent, setIsViewingAgent] = useState(false);
+  const [selectedAgentData, setSelectedAgentData] = useState<any>(null);
+
+  const handleView = (item: any) => {
+    setSelectedAgentData(item);
+    setIsViewingAgent(true);
+  };
 
   const [deleteDialog, setDeleteDialog] = useState<{
     show: boolean;
@@ -102,6 +109,19 @@ export default function AgentesPage() {
     });
   }, [data, groupId]);
 
+  const columnsWithActions = useMemo(() => {
+    return columns.map((col) => {
+      if (col.key === "permits") {
+        return {
+          ...col,
+          render: (item: Agente) =>
+            col.render ? col.render(item, { onView: handleView }) : null,
+        };
+      }
+      return col;
+    });
+  }, [handleView]);
+
   return (
     <DashboardLayout>
       <div className="p-4 md:p-10">
@@ -109,8 +129,8 @@ export default function AgentesPage() {
           data={filteredData}
           loading={isLoading}
           error={error}
-          columns={columns}
-          // onView={(item) => setSelectedAgent(item)}
+          columns={columnsWithActions}
+          onView={handleView}
           // onEdit={(item: any) => // console.log("Editando", item.name)}
           onDelete={handleDelete}
           filterComponent={
@@ -142,6 +162,12 @@ export default function AgentesPage() {
         <CrearAgenteModal
           isOpen={isAddingAgent}
           onClose={() => setIsAddingAgent(false)}
+        />
+
+        <VerAgenteModal
+          isOpen={isViewingAgent}
+          onClose={() => setIsViewingAgent(false)}
+          data={selectedAgentData}
         />
 
         <DeleteConfirmDialog

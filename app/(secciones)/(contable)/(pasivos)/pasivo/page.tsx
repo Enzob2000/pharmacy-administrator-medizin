@@ -113,17 +113,17 @@ export default function PasivoPage() {
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = `${selectedPharmacy?.id}_${periodoActual}`;
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
 
   const { data, isLoading } = useApiQuery<ReporteFinanciero>(
     ["reporte-mensual", selectedPharmacy?.id, periodoActual],
     `/admin/reportes/${id_doc}`,
-    { enabled: !!selectedPharmacy?.id },
+    { enabled: !!id_doc },
   );
 
   const rawPasivos = data?.pasivos?.cuentas_por_pagar || [];
-
-  console.log("DATA", JSON.stringify(rawPasivos, null, 2));
+  const rawPagados = data?.pasivos?.cuentas_pagadas || [];
 
   // --- MUTATION CON MANEJO DE ESTADOS ---
   const { mutate: abonarCuenta, isPending: isAbonando } = useApiMutation(
@@ -132,16 +132,10 @@ export default function PasivoPage() {
   );
 
   const handleConfirmarAbono = (monto: number) => {
-    if (!selectedItem || !selectedPharmacy?.id) {
+    if (!selectedItem || !selectedPharmacy?.id || !id_doc) {
       alert("Faltan datos para procesar el abono");
       return;
     }
-
-    // Construcción exacta del ID igual que en tu modal de registro
-    const date = new Date();
-    const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodoActual}`;
-    console.log("id_doc enviado: ", id_doc);
 
     const url = `/admin/reportes/${id_doc}/pasivos/cuentas-por-pagar/abono`;
 
@@ -175,9 +169,9 @@ export default function PasivoPage() {
   const { pendientes, pagados } = useMemo(
     () => ({
       pendientes: rawPasivos.filter((p: any) => !p.pagado),
-      pagados: rawPasivos.filter((p: any) => p.pagado),
+      pagados: [...rawPasivos.filter((p: any) => p.pagado), ...rawPagados],
     }),
-    [rawPasivos],
+    [rawPasivos, rawPagados],
   );
 
   const currentData = activeTab === "pendientes" ? pendientes : pagados;
@@ -195,49 +189,54 @@ export default function PasivoPage() {
     {
       header: "NOMBRE DE LA EMPRESA",
       key: "nombre_empresa",
-      width: "40%", // Ocupa más espacio
+      // 1. Alineación a la izquierda con padding
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-left px-10 py-6 w-[40%]",
       render: (item: any) => (
-        <div className="font-bold text-gray-800 text-xs uppercase tracking-tight py-2">
+        <span className="font-bold text-gray-800 text-xs uppercase">
           {item.nombre_empresa}
-        </div>
+        </span>
       ),
     },
     {
       header: "SALDO PENDIENTE",
       key: "saldo_pendiente",
-      align: "right" as const,
-      width: "30%",
+      // 2. Centramos tanto header como contenido
+      headerClassName:
+        "text-center px-4 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+      className: "text-center px-4 py-6 w-[30%]",
       render: (item: any) => (
-        <div className="flex flex-col items-end pr-6">
-          <span className="text-xs font-black text-gray-700">
-            $
+        <div className="flex flex-col items-center justify-center">
+          <span className="text-sm font-black text-gray-800 tabular-nums">
+            ${" "}
             {item.saldo_pendiente?.toLocaleString(undefined, {
               minimumFractionDigits: 2,
             })}
           </span>
-          {!item.pagado && (
-            <span className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">
-              Original: ${item.monto_base}
-            </span>
-          )}
+          <span className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">
+            BASE: ${item.monto_base}
+          </span>
         </div>
       ),
     },
     {
       header: "ESTADO / ACCIÓN",
       key: "accion",
-      align: "center" as const,
-      width: "30%",
+      // 3. Alineación a la derecha para cerrar la tabla
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+      className: "text-right px-10 py-6 w-[30%]",
       render: (item: any) => (
-        <div className="flex justify-center">
+        <div className="flex justify-end">
           {item.pagado ? (
-            <div className="flex items-center gap-1.5 px-4 py-2 bg-green-50 text-green-600 rounded-xl text-[10px] font-black border border-green-100 tracking-widest uppercase">
+            <div className="flex items-center gap-1.5 px-4 py-2 bg-green-50 text-green-600 rounded-xl text-[10px] font-black border border-green-100 uppercase">
               <HiCheckCircle size={14} /> Liquidado
             </div>
           ) : (
             <button
               onClick={() => setSelectedItem(item)}
-              className="group flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white hover:bg-blue-700 rounded-xl transition-all active:scale-95 text-[10px] font-black shadow-lg shadow-blue-100 uppercase"
+              className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white hover:bg-blue-700 rounded-xl transition-all active:scale-95 text-[10px] font-black shadow-lg shadow-blue-200 uppercase"
             >
               <HiCheck size={14} /> Gestionar
             </button>

@@ -28,8 +28,13 @@ export default function GastosConstitucionPage() {
 
   // 1. Generar periodo para la consulta (YYYY-MM)
   const date = new Date();
-  const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const periodoActual = `${year}_${month}`;
+
+  // Robustecimiento de ID para evitar prefijos si existen
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
 
   // 2. Llamada al API (Abarca todo el JSON)
   const { data, isLoading, error, refetch } = useApiQuery<ReporteFinanciero>(
