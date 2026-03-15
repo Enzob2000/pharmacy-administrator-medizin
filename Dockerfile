@@ -14,8 +14,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # ARGs requeridos para el empaquetado del Frontend (Build-time)
-ARG NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL="https://medizins.com"
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN pnpm run build
