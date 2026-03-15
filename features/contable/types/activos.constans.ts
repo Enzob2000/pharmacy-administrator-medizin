@@ -136,7 +136,7 @@ export interface ReporteFinanciero {
     sueldo_liquidacion: SueldoLiquidacion;
     provisiones_por_pagar: ProvisionesPorPagar;
     retenciones: any[];
-    impuestos_por_pagar: number; // Cambiado a number según tu JSON
+    impuestos_por_pagar: number;
     prestaciones_sociales: any[];
   };
   patrimonio: Patrimonio;

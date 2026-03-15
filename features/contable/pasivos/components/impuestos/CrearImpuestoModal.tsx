@@ -38,9 +38,27 @@ export default function RegistrarImpuestoModal({
   const { mutate, isPending } = useApiMutation("post", "" as any);
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id) return alert("Seleccione farmacia");
-    if (!formData.monto || !formData.nombre)
-      return alert("Complete los campos requeridos");
+    if (!selectedPharmacy?.id) {
+      setNotification({
+        show: true,
+        type: "error",
+        title: "Seleccione farmacia",
+        message:
+          "Debe seleccionar una farmacia antes de registrar el impuesto.",
+      });
+      return;
+    }
+
+    if (!formData.nombre.trim()) {
+      alert("Por favor ingrese una descripción");
+      return;
+    }
+
+    const montoNum = parseFloat(formData.monto.replace(",", "."));
+    if (isNaN(montoNum) || montoNum <= 0) {
+      alert("Por favor ingrese un monto válido");
+      return;
+    }
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -52,8 +70,8 @@ export default function RegistrarImpuestoModal({
       {
         url: endpoint,
         body: {
-          nombre: formData.nombre.toUpperCase(),
-          monto: parseFloat(formData.monto),
+          nombre: formData.nombre.toUpperCase().trim(),
+          monto: montoNum,
         },
       },
       {
@@ -68,12 +86,15 @@ export default function RegistrarImpuestoModal({
           setFormData({ nombre: "", monto: "" });
         },
         onError: (err: any) => {
+          console.error("Error al registrar impuesto:", err);
           setNotification({
             show: true,
             type: "error",
             title: "Error de Servidor",
             message:
-              err.response?.data?.message || "No se pudo realizar el registro.",
+              err.response?.data?.message ||
+              err.message ||
+              "No se pudo realizar el registro.",
           });
         },
       },

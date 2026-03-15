@@ -28,18 +28,30 @@ export default function ImpuestosPage() {
     { enabled: !!selectedPharmacy?.id },
   );
 
-  const impuestosData = useMemo(
-    () => data?.pasivos?.impuestos_por_pagar || [],
-    [data],
-  );
+  console.log(JSON.stringify(data, null, 2));
+
+  const impuestosData = useMemo(() => {
+    const montoImpuesto = data?.pasivos?.impuestos_por_pagar;
+
+    if (typeof montoImpuesto === "number") {
+      return [
+        {
+          nombre: "Impuestos del Periodo",
+          monto: montoImpuesto,
+        },
+      ];
+    }
+
+    return [];
+  }, [data]);
 
   const total = useMemo(() => {
     if (!Array.isArray(impuestosData)) return 0;
 
-    return impuestosData.reduce(
-      (sum: number, item: any) => sum + (Number(item.monto) || 0),
-      0,
-    );
+    return impuestosData.reduce((sum: number, item: any) => {
+      const monto = Number(item?.monto);
+      return sum + (isNaN(monto) ? 0 : monto);
+    }, 0);
   }, [impuestosData]);
 
   const columns = [

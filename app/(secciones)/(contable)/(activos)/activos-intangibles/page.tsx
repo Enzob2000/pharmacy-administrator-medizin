@@ -55,8 +55,7 @@ export default function ActivosIntangiblesPage() {
     {
       header: "COSTO ADQUISICIÓN",
       key: "costo",
-      // Forzamos que el encabezado también sea text-right para que cuadre con el monto
-      headerClassName: "text-right px-10",
+      headerClassName: "text-right ",
       className: "text-right px-10 py-5 font-bold text-gray-700",
       render: (item: ItemFinanciero) => (
         <span>

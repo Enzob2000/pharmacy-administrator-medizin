@@ -40,7 +40,12 @@ export function useApiQuery<T>(
 export function useApiMutation<T, B = any>(
   method: "post" | "put" | "delete",
   endpoint?: string,
-  options: any = {},
+  options: {
+    invalidateQuery?: boolean | { queryKey: any[] };
+    onSuccess?: (data: T, variables: any, context: any) => void;
+    onError?: (error: any) => void;
+    [key: string]: any;
+  } = {},
 ) {
   const queryClient = useQueryClient();
 
@@ -57,9 +62,19 @@ export function useApiMutation<T, B = any>(
       return response.data;
     },
     ...options,
-    onSuccess: (...args: any[]) => {
-      queryClient.invalidateQueries();
-      if (options.onSuccess) options.onSuccess(...args);
+    onSuccess: (data: any, variables: any, context: any) => {
+      if (options.invalidateQuery === true) {
+        queryClient.invalidateQueries();
+      } else if (
+        typeof options.invalidateQuery === "object" &&
+        options.invalidateQuery.queryKey
+      ) {
+        queryClient.invalidateQueries({
+          queryKey: options.invalidateQuery.queryKey,
+        });
+      }
+
+      if (options.onSuccess) options.onSuccess(data, variables, context);
     },
   });
 }
