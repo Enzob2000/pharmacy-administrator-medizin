@@ -19,6 +19,9 @@ interface Column<T> {
   header: string;
   key: keyof T | string;
   render?: (item: T) => ReactNode;
+  align?: "left" | "center" | "right";
+  className?: string;
+  headerClassName?: string;
 }
 
 interface HeaderAction {
@@ -200,7 +203,16 @@ export function DataTable<T, F extends Record<string, any>>({
                   {columns.map((col, idx) => (
                     <th
                       key={idx}
-                      className="py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest"
+                      className={
+                        col.headerClassName ||
+                        `py-4 px-6 text-[11px] font-black text-blue-50 uppercase tracking-widest ${
+                          col.align === "center"
+                            ? "text-center"
+                            : col.align === "right"
+                              ? "text-right"
+                              : "text-left"
+                        }`
+                      }
                     >
                       {col.header}
                     </th>
@@ -249,7 +261,16 @@ export function DataTable<T, F extends Record<string, any>>({
                         {columns.map((col, colIdx) => (
                           <td
                             key={colIdx}
-                            className="py-4 px-6 text-sm text-gray-600"
+                            className={
+                              col.className ||
+                              `py-4 px-6 text-sm text-gray-600 ${
+                                col.align === "center"
+                                  ? "text-center"
+                                  : col.align === "right"
+                                    ? "text-right"
+                                    : "text-left"
+                              }`
+                            }
                           >
                             <div
                               className={

@@ -5,36 +5,38 @@ import DashboardLayout from "@/components/ui/layout/layout";
 import CrearActivoIntangibleModal from "@/features/contable/activos/components/activos-intangibles/CrearActivoIntangibleModal";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { useApiQuery } from "@/hooks/useApi";
-import {
-  ReporteFinanciero,
-  ItemFinanciero,
-} from "@/features/contable/types/activos.constans";
-import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
+import { ItemFinanciero } from "@/features/contable/types/activos.constans";
 import { RiAddLine } from "react-icons/ri";
+import { PageHeader } from "@/components/shared/layout/PageHeader";
 
 export default function ActivosIntangiblesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
   const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const periodoActual = `${year}_${month}`;
+  const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
   const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc],
-    `/admin/reportes/${id_doc}`,
-    { enabled: !!id_doc },
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Activo",
+    "Activos Fijos - Intangibles",
   );
 
-  const intangibles = useMemo(
-    () => data?.activos?.activos_intangibles || [],
-    [data],
-  );
+  // Mapeo de datos
+  const intangibles = useMemo(() => {
+    return (movements || []).map((m) => ({
+      ...m,
+      id: m.id?.key?.String || m.fecha_registro, // Convert id object to string
+      nombre: m.concepto,
+      costo: m.monto,
+    }));
+  }, [movements]);
 
   const totalCosto = useMemo(() => {
     return intangibles.reduce(
@@ -46,23 +48,29 @@ export default function ActivosIntangiblesPage() {
   // AJUSTE DE COLUMNAS: Alineación simétrica
   const columns = [
     {
-      header: "NOMBRE DEL ACTIVO",
+      header: "NOMBRE DEL ACTIVO INTANGIBLE",
       key: "nombre",
-      // Añadimos padding extra para que respire
-      className:
-        "py-5 px-10 text-[10px] font-black text-[#0061FF] uppercase tracking-tighter",
+      align: "left" as const,
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[60%]",
+      className: "text-left px-10 py-6 w-[60%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.nombre}
+        </span>
+      ),
     },
     {
       header: "COSTO ADQUISICIÓN",
       key: "costo",
-      headerClassName: "text-right ",
-      className: "text-right px-10 py-5 font-bold text-gray-700",
+      align: "right" as const,
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-right px-10 py-6 w-[40%]",
       render: (item: ItemFinanciero) => (
-        <span>
+        <span className="font-black text-gray-800 text-sm tabular-nums">
           ${" "}
-          {(item.costo ?? 0).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-          })}
+          {item.costo?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
         </span>
       ),
     },
@@ -89,28 +97,23 @@ export default function ActivosIntangiblesPage() {
         </PageHeader>
 
         {/* Card Contenedora con bordes premium */}
-        <div className="max-w-3xl bg-white rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.04)] border border-gray-100/50 overflow-hidden backdrop-blur-sm">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
           <DataTable
             data={intangibles}
             columns={columns}
             loading={isLoading}
             emptyTitle="No hay activos intangibles"
             renderFooter={() => (
-              <div className="bg-[#5D7CFF] text-white px-12 py-5 flex justify-between items-center relative overflow-hidden">
-                <div className="relative z-10">
-                  <span className="text-[11px] font-black uppercase tracking-[0.2em]">
-                    TOTALES ACTIVO INTANGIBLE
-                  </span>
-                </div>
-                <div className="text-right relative z-10">
-                  <span className="text-lg font-black tracking-tight">
-                    ${" "}
-                    {totalCosto.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                    })}{" "}
-                    USD
-                  </span>
-                </div>
+              <div className="bg-[#0061FF] text-white px-12 py-8 flex justify-between items-center">
+                <span className="text-sm font-black uppercase tracking-widest">
+                  Total Activos Intangibles
+                </span>
+                <span className="text-3xl font-black">
+                  ${" "}
+                  {totalCosto.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                  })}
+                </span>
               </div>
             )}
           />

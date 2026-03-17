@@ -17,9 +17,11 @@ const TIPOS = [
 export default function RegistrarProvisionModal({
   isOpen,
   onClose,
+  defaultTipo = "provision-utilidad",
 }: {
   isOpen: boolean;
   onClose: () => void;
+  defaultTipo?: string;
 }) {
   const queryClient = useQueryClient();
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
@@ -39,7 +41,12 @@ export default function RegistrarProvisionModal({
   const [formData, setFormData] = useState({
     nombre: "",
     monto: "",
-    tipo: "provision-utilidad",
+    tipo: defaultTipo,
+  });
+
+  // Sincronizar con el tab activo al abrir
+  useState(() => {
+    setFormData((prev) => ({ ...prev, tipo: defaultTipo }));
   });
 
   const { mutate, isPending } = useApiMutation("post", "" as any);
@@ -50,22 +57,33 @@ export default function RegistrarProvisionModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
-
-    // Endpoint dinámico basado en el selector
-    const endpoint = `/admin/reportes/${id_doc}/pasivos/${formData.tipo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: endpoint,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          nombre: formData.nombre.toUpperCase(),
+          tipo_cuenta: "Pasivo",
+          categoria: "Provisiones",
+          concepto: formData.nombre.toUpperCase(),
           monto: parseFloat(formData.monto),
+          estado: "Pendiente",
+          detalles_factura: {
+            rif: "N/A",
+            numero_factura: `PROV-${Date.now()}`,
+            fecha_factura: new Date().toISOString(),
+            fecha_vencimiento: new Date().toISOString(),
+            monto_exento: 0,
+            base_imponible: parseFloat(formData.monto),
+            iva: 0,
+            descuento: 0,
+          },
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

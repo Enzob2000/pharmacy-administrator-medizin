@@ -3,58 +3,73 @@
 import { useState, useMemo } from "react";
 import DashboardLayout from "@/components/ui/layout/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
-import RegistrarActivoCorrienteModal from "@/features/contable/activos/components/activos-corrientes/CrearActivoCorrienteModal";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
+import RegistrarCuentaPorCobrarModal from "@/features/contable/activos/components/cuentas-por-pagar/RegistrarCuentaPorPagar";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { useApiQuery } from "@/hooks/useApi";
-import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine } from "react-icons/ri";
-
-const SUB_MENU_ITEMS = [
-  { name: "Activos intangibles", href: "/activosIntangibles" },
-  { name: "Gastos Constitución", href: "/gastosConstitucion" },
-  { name: "Garantía", href: "/garantia" },
-  { name: "Inventario", href: "/inventario" },
-  { name: "Activos corrientes", href: "/activosCorrientes" },
-  { name: "Otros activos corrientes", href: "/otrosActivosCorrientes" },
-  { name: "Activos tangibles", href: "/activosTangibles" },
-  { name: "Activos depreciable", href: "/activosDepreciable" },
-];
-
-const MOCK_DATA = [{ id: "1", nombre: "OTROS", monto: 500 }];
 
 export default function OtrosActivosCorrientesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
-  // Periodo actual (YYYY_MM)
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id;
 
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}`,
-    { enabled: !!id_doc },
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
+
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Activo",
+    "Cuentas por Cobrar",
   );
 
+  // Mapeo de datos (Filtramos lo que NO es Clientes o Empleados)
   const otros = useMemo(() => {
-    return data?.activos?.cuentas_por_cobrar?.otros || [];
-  }, [data]);
+    return (movements || [])
+      .filter(
+        (m) =>
+          !m.concepto.startsWith("Clientes") &&
+          !m.concepto.startsWith("Empleados"),
+      )
+      .map((m) => ({
+        ...m,
+        id: m.id?.key?.String || m.fecha_registro,
+        nombre: m.concepto,
+      }));
+  }, [movements]);
 
   const columns = [
-    { header: "NOMBRE", key: "nombre", align: "left" as const },
     {
-      header: "MONTO ADEUDADO",
+      header: "NOMBRE DEL ACTIVO CORRIENTE",
+      key: "nombre",
+      align: "left" as const,
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[60%]",
+      className: "text-left px-10 py-6 w-[60%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.nombre}
+        </span>
+      ),
+    },
+    {
+      header: "MONTO TOTAL",
       key: "monto",
       align: "right" as const,
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-right px-10 py-6 w-[40%]",
       render: (item: any) => (
-        <div className="font-bold text-gray-600">
+        <span className="font-black text-gray-800 text-sm tabular-nums">
           ${" "}
           {Number(item.monto).toLocaleString(undefined, {
             minimumFractionDigits: 2,
           })}
-        </div>
+        </span>
       ),
     },
   ];
@@ -79,7 +94,7 @@ export default function OtrosActivosCorrientesPage() {
           </button>
         </PageHeader>
 
-        <div className="max-w-4xl bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
           <DataTable
             data={otros}
             columns={columns}
@@ -90,7 +105,7 @@ export default function OtrosActivosCorrientesPage() {
         </div>
       </div>
 
-      <RegistrarActivoCorrienteModal
+      <RegistrarCuentaPorCobrarModal
         isOpen={isAdding}
         onClose={() => setIsAdding(false)}
       />

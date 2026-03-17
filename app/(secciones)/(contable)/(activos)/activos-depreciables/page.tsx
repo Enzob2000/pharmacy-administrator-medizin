@@ -5,11 +5,8 @@ import DashboardLayout from "@/components/ui/layout/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import CrearActivoDepreciableModal from "@/features/contable/activos/components/activos-depreciables/CrearActivoDepreciableModal";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { useApiQuery } from "@/hooks/useApi";
-import {
-  ReporteFinanciero,
-  ItemFinanciero,
-} from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
+import { ItemFinanciero } from "@/features/contable/types/activos.constans";
 import { RiAddLine } from "react-icons/ri";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 
@@ -17,47 +14,73 @@ export default function ActivosDepreciablesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
-  // Periodo actual con guion bajo
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id;
 
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}`,
-    { enabled: !!id_doc },
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
+
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Activo",
+    "Activos Fijos - Depreciables",
   );
 
+  // Mapeo de datos
   const depreciables = useMemo(() => {
-    return data?.activos?.activos_depreciables || [];
-  }, [data]);
+    return (movements || []).map((m) => ({
+      ...m,
+      id: m.id?.key?.String || m.fecha_registro,
+      nombre: m.concepto,
+      costo: m.monto,
+      depreciacion_anual: m.detalles_factura?.monto_exento || 0,
+    }));
+  }, [movements]);
 
   const columns = [
-    { header: "ACTIVO", key: "nombre", align: "left" as const },
+    {
+      header: "NOMBRE DEL ACTIVO",
+      key: "nombre",
+      align: "left" as const,
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-left px-10 py-6 w-[40%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.nombre}
+        </span>
+      ),
+    },
     {
       header: "COSTO ADQUISICIÓN",
       key: "costo",
-      align: "right" as const,
+      align: "center" as const,
+      headerClassName:
+        "text-center px-6 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+      className: "text-center px-6 py-6 w-[30%]",
       render: (item: ItemFinanciero) => (
-        <div className="font-bold text-gray-600">
+        <span className="font-black text-gray-800 text-sm tabular-nums">
           ${" "}
-          {(item.costo ?? 0).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-          })}
-        </div>
+          {item.costo?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+        </span>
       ),
     },
     {
       header: "DEPRECIACIÓN ANUAL",
       key: "depreciacion_anual",
       align: "right" as const,
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+      className: "text-right px-10 py-6 w-[30%]",
       render: (item: any) => (
-        <div className="text-gray-600 font-bold">
+        <span className="font-black text-gray-500 text-sm tabular-nums">
           ${" "}
           {Number(item.depreciacion_anual || 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
           })}
-        </div>
+        </span>
       ),
     },
   ];
@@ -96,7 +119,7 @@ export default function ActivosDepreciablesPage() {
           </button>
         </PageHeader>
 
-        <div className="max-w-5xl bg-white rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.04)] border border-gray-100/50 overflow-hidden backdrop-blur-sm">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
           <DataTable
             data={depreciables}
             columns={columns}
@@ -104,18 +127,16 @@ export default function ActivosDepreciablesPage() {
             emptyTitle="No hay activos depreciables"
             emptyDescription="Registre activos que pierden valor con el tiempo aquí."
             renderFooter={() => (
-              <div className="bg-[#5D7CFF] text-white px-12 py-5 flex justify-between items-center relative overflow-hidden">
-                <div className="relative z-10">
-                  <span className="text-[11px] font-black uppercase tracking-[0.2em]">
-                    TOTALES ACTIVOS DEPRECIABLES
-                  </span>
-                </div>
+              <div className="bg-[#0061FF] text-white px-12 py-8 flex justify-between items-center relative overflow-hidden">
+                <span className="text-sm font-black uppercase tracking-widest">
+                  Total Activos Depreciables
+                </span>
                 <div className="flex gap-16 text-right relative z-10">
                   <div>
                     <span className="text-[10px] font-black uppercase tracking-widest opacity-70 block mb-1">
                       Total Adquisición
                     </span>
-                    <span className="text-xl font-black tracking-tight">
+                    <span className="text-2xl font-black">
                       ${" "}
                       {totalAdquisicion.toLocaleString(undefined, {
                         minimumFractionDigits: 2,
@@ -126,7 +147,7 @@ export default function ActivosDepreciablesPage() {
                     <span className="text-[10px] font-black uppercase tracking-widest opacity-70 block mb-1">
                       Total Depreciación
                     </span>
-                    <span className="text-xl font-black tracking-tight">
+                    <span className="text-2xl font-black text-blue-100">
                       ${" "}
                       {totalDepreciacion.toLocaleString(undefined, {
                         minimumFractionDigits: 2,

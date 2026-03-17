@@ -50,19 +50,24 @@ export default function RegistrarServicioPagarModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/pasivos/servicio`,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          nombre: formData.nombre.toUpperCase(),
+          tipo_cuenta: "Pasivo",
+          categoria: "Servicio por Pagar",
+          concepto: formData.nombre.toUpperCase(),
           monto: parseFloat(formData.monto),
+          saldo_pendiente: parseFloat(formData.monto),
+          estado: "Pendiente",
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

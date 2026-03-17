@@ -57,14 +57,20 @@ export default function RegistrarGastoBancarioModal({
     // 1. ID del documento (Farmacia_YYYY_MM)
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
-    // 2. Endpoint específico según la documentación
-    const endpoint = `/admin/reportes/${id_doc}/gastos/${formData.tipo}`;
+    const endpoint = `/admin/reportes/${id_doc}/movimientos`;
 
     const payload = {
-      banco: formData.nombreBanco.toUpperCase(),
+      tipo_cuenta: "Gasto",
+      categoria:
+        formData.tipo === "comision-bancaria"
+          ? "Comisiones Bancarias"
+          : "Intereses Bancarios",
+      concepto: formData.nombreBanco.toUpperCase(),
       monto: parseFloat(formData.monto),
+      estado: "Pagado",
     };
 
     mutate(
@@ -74,7 +80,7 @@ export default function RegistrarGastoBancarioModal({
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

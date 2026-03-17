@@ -4,11 +4,11 @@ import { ItemFinanciero } from "@/features/contable/types/activos.constans";
 export const columnsOtrosIngresos = [
   {
     header: "CONCEPTO / NOMBRE",
-    key: "nombre",
+    key: "concepto",
     className:
       "py-5 px-10 text-[14px] font-black text-[#0061FF] uppercase tracking-tighter",
-    render: (item: ItemFinanciero) => (
-      <span className="font-bold text-gray-700 uppercase">{item.nombre}</span>
+    render: (item: any) => (
+      <span className="font-bold text-gray-700 uppercase">{item.concepto}</span>
     ),
   },
   {
@@ -16,7 +16,7 @@ export const columnsOtrosIngresos = [
     key: "monto",
     headerClassName: "text-right px-10",
     className: "text-right px-10 py-5 font-black text-gray-600",
-    render: (item: ItemFinanciero) => (
+    render: (item: any) => (
       <span>
         ${" "}
         {Number(item.monto).toLocaleString("en-US", {
@@ -32,11 +32,11 @@ export const columnsOtrosIngresos = [
 export const columnsDescuentos = [
   {
     header: "CONCEPTO / NOMBRE",
-    key: "nombre",
+    key: "concepto",
     className:
       "py-5 px-10 text-[14px] font-black text-[#FB7185] uppercase tracking-tighter",
-    render: (item: ItemFinanciero) => (
-      <span className="font-bold text-gray-700 uppercase">{item.nombre}</span>
+    render: (item: any) => (
+      <span className="font-bold text-gray-700 uppercase">{item.concepto}</span>
     ),
   },
   {
@@ -44,7 +44,7 @@ export const columnsDescuentos = [
     key: "monto",
     headerClassName: "text-right px-10",
     className: "text-right px-10 py-5 font-black text-gray-600",
-    render: (item: ItemFinanciero) => (
+    render: (item: any) => (
       <span>
         ${" "}
         {Number(item.monto).toLocaleString("en-US", {

@@ -5,13 +5,10 @@ import DashboardLayout from "@/components/ui/layout/layout";
 import RegistrarGarantiaModal from "@/features/contable/activos/components/garantia/CrearGarantiaModal";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { useApiQuery } from "@/hooks/useApi";
-import {
-  ReporteFinanciero,
-  ItemFinanciero,
-} from "@/features/contable/types/activos.constans";
-import { PageHeader } from "@/components/shared/layout/PageHeader";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
+import { ItemFinanciero } from "@/features/contable/types/activos.constans";
 import { RiAddLine } from "react-icons/ri";
+import { PageHeader } from "@/components/shared/layout/PageHeader";
 
 export default function GarantiaPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -19,54 +16,74 @@ export default function GarantiaPage() {
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id;
 
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}`,
-    { enabled: !!id_doc }, // Seguridad para evitar llamadas sin ID
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
+
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Activo",
+    "Garantías",
   );
 
+  // Mapeo de datos
   const garantias = useMemo(() => {
-    return data?.activos?.garantias || [];
-  }, [data]);
+    return (movements || []).map((m) => ({
+      ...m,
+      id: m.id?.key?.String || m.fecha_registro,
+      nombre: m.concepto,
+      // monto ya viene en m.monto
+    }));
+  }, [movements]);
 
-  // 4. Calcular total dinámico (SOLUCIÓN AL TYPE ERROR)
+  // 4. Calcular total dinámico
   const totalCosto = useMemo(() => {
     return garantias.reduce((sum, item) => {
-      // Usamos monto o costo con un fallback a 0 para TypeScript
-      const valor = item.monto || item.costo || 0;
-      return sum + Number(valor);
+      return sum + (Number(item.monto) || 0);
     }, 0);
   }, [garantias]);
 
   const columns = [
     {
-      header: "Nombre",
+      header: "NOMBRE DE LA GARANTÍA",
       key: "nombre",
-      className: "py-5 px-8 font-bold text-gray-700 uppercase",
+      align: "left" as const,
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[60%]",
+      className: "text-left px-10 py-6 w-[60%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.nombre}
+        </span>
+      ),
     },
     {
-      header: "Costo / Monto",
+      header: "MONTO EN DEPÓSITO",
       key: "monto",
-      headerClassName: "text-right px-8",
+      align: "right" as const,
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-right px-10 py-6 w-[40%]",
       render: (item: ItemFinanciero) => (
-        <div className="text-right font-black text-gray-600 px-8">
+        <span className="font-black text-gray-800 text-sm tabular-nums">
           ${" "}
           {(item.monto || item.costo || 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
           })}
-        </div>
+        </span>
       ),
     },
   ];
 
   const renderFooter = () => (
-    <div className="flex justify-between items-center px-10 py-5 bg-[#0061FF] text-white rounded-b-2xl shadow-inner font-black text-xs uppercase tracking-widest">
-      <span>Total Garantías</span>
-      <span className="text-lg">
-        $ {totalCosto.toLocaleString(undefined, { minimumFractionDigits: 2 })}{" "}
-        USD
+    <div className="bg-[#0061FF] text-white px-12 py-8 flex justify-between items-center">
+      <span className="text-sm font-black uppercase tracking-widest">
+        Total Garantías
+      </span>
+      <span className="text-3xl font-black">
+        $ {totalCosto.toLocaleString(undefined, { minimumFractionDigits: 2 })}
       </span>
     </div>
   );
@@ -89,7 +106,7 @@ export default function GarantiaPage() {
         </PageHeader>
 
         {/* Contenedor Premium estilo Medicina */}
-        <div className="max-w-4xl bg-white rounded-[2rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
           <DataTable
             data={garantias}
             columns={columns}

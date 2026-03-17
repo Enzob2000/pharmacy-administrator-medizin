@@ -2,50 +2,106 @@
 
 import { useState, useMemo } from "react";
 import DashboardLayout from "@/components/ui/layout/layout";
+import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { RiEdit2Line, RiDownloadLine, RiAddLine } from "react-icons/ri";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { useApiQuery } from "@/hooks/useApi";
-import RegistrarCuentaPorPagarModal from "@/features/contable/activos/components/cuentas-por-pagar/RegistrarCuentaPorPagar";
-import {
-  ReporteFinanciero,
-  ItemFinanciero,
-} from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
+import RegistrarCuentaPorPagarModal from "@/features/contable/activos/components/cuentas-por-pagar/RegistrarCuentaPorPagar";
+import { AbonoModal } from "@/features/contable/shared/components/AbonoModal";
+import { useContablePermissions } from "@/features/contable/hooks/useContablePermissions";
+import { RiMoneyDollarCircleLine } from "react-icons/ri";
+import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 
 export default function CuentasPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [notification, setNotification] = useState<any>({ show: false });
+
+  const { isReadOnly } = useContablePermissions();
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
-  // 1. Generar ID de documento (ID_YYYY_MM)
   const date = new Date();
   const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id
-    ? `${selectedPharmacy.id}_${periodo}`
-    : null;
 
-  // 2. Carga de datos real
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc],
-    `/admin/reportes/${id_doc}`,
-    { enabled: !!id_doc },
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodo}` : "";
+
+  // 2. New Unified Hook
+  const { useMovements, useAbonar } = useAccountant(id_doc);
+  const { mutate: abonar, isPending: isAbonando } = useAbonar();
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Activo",
+    "Cuentas por Cobrar",
   );
 
-  // 3. Selectores de datos (Ajustado a tu JSON que usa .monto)
-  const cuentasClientes = data?.activos?.cuentas_por_cobrar?.clientes || [];
-  const cuentasEmpleados = data?.activos?.cuentas_por_cobrar?.empleados || [];
-  const cuentasOtros = data?.activos?.cuentas_por_cobrar?.otros || [];
+  // 3. Selectores de datos filtrando por concepto
+  const cuentasClientes = useMemo(() => {
+    return (movements || [])
+      .filter((m) => m.concepto.startsWith("Clientes"))
+      .map((m) => ({
+        ...m,
+        nombre: m.concepto.split(" - ")[1] || m.concepto,
+      }));
+  }, [movements]);
 
-  // Helper para calcular totales usando .monto
+  const cuentasEmpleados = useMemo(() => {
+    return (movements || [])
+      .filter((m) => m.concepto.startsWith("Empleados"))
+      .map((m) => ({
+        ...m,
+        nombre: m.concepto.split(" - ")[1] || m.concepto,
+      }));
+  }, [movements]);
+
+  // Helper para calcular totales
   const calcTotal = (items: any[]) =>
     items
       .reduce((acc, curr) => acc + (Number(curr.monto) || 0), 0)
       .toLocaleString(undefined, { minimumFractionDigits: 2 });
 
+  const handleConfirmarAbono = (monto: number) => {
+    if (!selectedItem) return;
+
+    const idMovimiento =
+      typeof selectedItem.id === "object"
+        ? `${selectedItem.id.tb}:${selectedItem.id.id.String || selectedItem.id.id}`
+        : selectedItem.id;
+
+    abonar(
+      {
+        url: `/admin/movimientos/${idMovimiento}/abono`,
+        body: { abono: monto },
+      },
+      {
+        onSuccess: () => {
+          setNotification({
+            show: true,
+            type: "success",
+            title: "Abono Exitoso",
+            message: "El pago se ha registrado correctamente.",
+          });
+          setSelectedItem(null);
+        },
+        onError: (err: any) => {
+          setNotification({
+            show: true,
+            type: "error",
+            title: "Error de Servidor",
+            message:
+              err.response?.data?.message || "No se pudo procesar el pago.",
+          });
+        },
+      },
+    );
+  };
+
   return (
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
         <PageHeader
-          title="Cuentas por pagar"
+          title="Cuentas por Cobrar"
           pharmacyName={selectedPharmacy?.name}
         >
           <button
@@ -73,11 +129,15 @@ export default function CuentasPage() {
               title="Por Clientes"
               data={cuentasClientes}
               total={`${calcTotal(cuentasClientes)} USD`}
+              onManageItem={setSelectedItem}
+              isReadOnly={isReadOnly}
             />
             <AccountsTable
               title="Por Empleados"
               data={cuentasEmpleados}
               total={`${calcTotal(cuentasEmpleados)} USD`}
+              onManageItem={setSelectedItem}
+              isReadOnly={isReadOnly}
             />
             {/* <AccountsTable
               title="Otros"
@@ -92,6 +152,23 @@ export default function CuentasPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
       />
+
+      {selectedItem && (
+        <AbonoModal
+          item={selectedItem}
+          isPending={isAbonando}
+          onClose={() => setSelectedItem(null)}
+          onConfirm={handleConfirmarAbono}
+        />
+      )}
+
+      <NotificationDialog
+        isOpen={notification.show}
+        type={notification.type}
+        title={notification.title}
+        message={notification.message}
+        onClose={() => setNotification({ ...notification, show: false })}
+      />
     </DashboardLayout>
   );
 }
@@ -100,74 +177,91 @@ function AccountsTable({
   title,
   data,
   total,
+  onManageItem,
+  isReadOnly,
 }: {
   title: string;
   data: any[];
   total: string;
+  onManageItem?: (item: any) => void;
+  isReadOnly?: boolean;
 }) {
+  const columns = [
+    {
+      header: "NOMBRE DEL DEUDOR",
+      key: "nombre",
+      align: "left" as const,
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[50%]",
+      className: "text-left px-10 py-6 w-[50%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.nombre}
+        </span>
+      ),
+    },
+    {
+      header: "MONTO PENDIENTE",
+      key: "monto",
+      align: "center" as const,
+      headerClassName:
+        "text-center px-6 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+      className: "text-center px-6 py-6 w-[30%]",
+      render: (item: any) => (
+        <span className="font-black text-gray-800 text-sm tabular-nums">
+          ${" "}
+          {Number(item.monto).toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+          })}
+        </span>
+      ),
+    },
+    {
+      header: "ACCIÓN",
+      key: "accion",
+      align: "right" as const,
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[20%]",
+      className: "text-right px-10 py-6 w-[20%]",
+      render: (item: any) => (
+        <div className="flex justify-end gap-2">
+          {!isReadOnly && (
+            <button
+              onClick={() => onManageItem?.(item)}
+              title="Gestionar Abono"
+              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all active:scale-95"
+            >
+              <RiMoneyDollarCircleLine size={20} />
+            </button>
+          )}
+          <button className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-all active:scale-95 cursor-not-allowed opacity-50">
+            <RiEdit2Line size={20} />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-4">
-      <h3 className="text-xl font-bold text-gray-800 ml-2">{title}</h3>
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-[#0061FF]">
-              <th className="py-4 px-8 text-[11px] font-black text-white uppercase tracking-widest">
-                NOMBRE
-              </th>
-              <th className="py-4 px-8 text-[11px] font-black text-white uppercase tracking-widest text-center">
-                MONTO
-              </th>
-              <th className="py-4 px-8 text-[11px] font-black text-white uppercase tracking-widest text-center">
-                ACCIÓN
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {data.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={3}
-                  className="py-10 text-center text-gray-400 text-sm italic"
-                >
-                  No hay registros en esta sección
-                </td>
-              </tr>
-            ) : (
-              data.map((item, idx) => (
-                <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
-                  <td className="py-4 px-8 text-sm font-bold text-gray-700">
-                    {item.nombre}
-                  </td>
-                  <td className="py-4 px-8 text-sm text-gray-600 text-center font-black">
-                    ${" "}
-                    {Number(item.monto).toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                    })}
-                  </td>
-                  <td className="py-4 px-8 text-center flex justify-center gap-2">
-                    <button className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
-                      <RiEdit2Line size={18} />
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-          <tfoot className="bg-[#5D7CFF] text-white">
-            <tr>
-              <td className="py-4 px-8 text-[11px] font-black uppercase tracking-widest text-left">
-                TOTAL {title}
-              </td>
-              <td className="py-4 px-8 text-sm font-black text-center">
-                {total}
-              </td>
-              <td className="py-4 px-8 text-[11px] font-black uppercase tracking-widest text-center">
-                ACCIÓN
-              </td>
-            </tr>
-          </tfoot>
-        </table>
+    <div className="flex flex-col gap-6">
+      <h3 className="text-sm font-black text-gray-400 uppercase tracking-[0.2em] ml-4">
+        {title}
+      </h3>
+      <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden">
+        <DataTable
+          data={data}
+          columns={columns}
+          emptyTitle="No hay registros"
+          emptyDescription={`No se encontraron cuentas por cobrar ${title.toLowerCase()}.`}
+          renderFooter={() => (
+            <div className="bg-[#0061FF] text-white px-12 py-8 flex justify-between items-center">
+              <span className="text-sm font-black uppercase tracking-widest">
+                TOTAL {title.toUpperCase()}
+              </span>
+              <span className="text-3xl font-black">$ {total}</span>
+            </div>
+          )}
+        />
       </div>
     </div>
   );

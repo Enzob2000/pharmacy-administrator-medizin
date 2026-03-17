@@ -71,40 +71,51 @@ export function RegistrarFacturaModal({
     }
 
     const date = new Date();
-    const id_doc = `${selectedPharmacy.id}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-    const url =
-      tipoCaja === "GENERAL"
-        ? `/admin/reportes/${id_doc}/activos/factura`
-        : `/admin/reportes/${id_doc}/activos/caja-chica`;
+    const url = `/admin/reportes/${id_doc}/movimientos`;
 
-    // Construcción del payload con conversión a DateTime
-    const payload =
-      tipoCaja === "GENERAL"
-        ? {
-            rif: formData.rif.toUpperCase(),
-            nombre_empresa: formData.nombre_empresa,
-            numero_factura: formData.numero_factura,
-            fecha_factura: toDateTime(formData.fecha_factura), // Convertido a DateTime
-            fecha_vencimiento: toDateTime(formData.fecha_vencimiento), // Convertido a DateTime
-            monto_exento: parseFloat(formData.monto_exento),
-            base_imponible: parseFloat(formData.base_imponible),
-            iva: parseFloat(formData.iva),
-            descuento: parseFloat(formData.descuento),
-            monto_total: parseFloat(formData.monto_total),
-            retiene_iva: formData.retiene_iva,
-          }
-        : {
-            fecha: toDateTime(formData.fecha_factura), // Convertido a DateTime
-            numero_factura: formData.numero_factura,
-            monto: parseFloat(formData.monto),
-          };
+    const payload = {
+      tipo_cuenta: "Activo",
+      categoria: tipoCaja === "GENERAL" ? "Caja General" : "Caja Chica",
+      concepto:
+        tipoCaja === "GENERAL"
+          ? formData.nombre_empresa.toUpperCase()
+          : `Gasto Menor: ${formData.numero_factura}`,
+      monto:
+        tipoCaja === "GENERAL"
+          ? parseFloat(formData.monto_total)
+          : parseFloat(formData.monto),
+      detalles_factura:
+        tipoCaja === "GENERAL"
+          ? {
+              rif: formData.rif.toUpperCase(),
+              numero_factura: formData.numero_factura,
+              fecha_factura: toDateTime(formData.fecha_factura),
+              fecha_vencimiento: toDateTime(formData.fecha_vencimiento),
+              monto_exento: parseFloat(formData.monto_exento),
+              base_imponible: parseFloat(formData.base_imponible),
+              iva: parseFloat(formData.iva),
+              descuento: parseFloat(formData.descuento),
+            }
+          : {
+              rif: "N/A",
+              numero_factura: formData.numero_factura,
+              fecha_factura: toDateTime(formData.fecha_factura),
+              fecha_vencimiento: toDateTime(formData.fecha_factura),
+              monto_exento: 0,
+              base_imponible: parseFloat(formData.monto),
+              iva: 0,
+              descuento: 0,
+            },
+    };
 
     mutate(
       { url, body: payload },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

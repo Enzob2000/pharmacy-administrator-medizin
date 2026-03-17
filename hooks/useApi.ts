@@ -38,7 +38,7 @@ export function useApiQuery<T>(
  * Hook generico para mutaciones (POST, PUT, DELETE)
  */
 export function useApiMutation<T, B = any>(
-  method: "post" | "put" | "delete",
+  method: "post" | "put" | "delete" | "patch",
   endpoint?: string,
   options: {
     invalidateQuery?: boolean | { queryKey: any[] };

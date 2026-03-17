@@ -43,28 +43,25 @@ export default function RegistrarInventarioModal({
       return;
     }
 
-    // 1. Construcción de ID de documento
     const date = new Date();
-    const id_doc = `${selectedPharmacy.id}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-    // 2. Determinar endpoint según el Tab
-    let endpointType = "medicamento";
-    if (activeTab === "MATERIAL MÉDICO") endpointType = "material";
-    if (activeTab === "MICELANIOS") endpointType = "miscelaneo";
-
-    const url = `/admin/reportes/${id_doc}/activos/inventario/${endpointType}`;
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: url,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          categoria: formData.categoria.toUpperCase(),
-          cantidad: parseInt(formData.cantidad),
+          tipo_cuenta: "Activo",
+          categoria: "Inventario",
+          concepto: `${activeTab} - ${formData.categoria.toUpperCase()}`,
+          monto: parseInt(formData.cantidad),
+          estado: "Pagado",
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["inventario-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

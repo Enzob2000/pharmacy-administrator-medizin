@@ -60,21 +60,23 @@ export function RegistrarFinancieroModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/ingresos/${endpointPart}`,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          nombre: formData.nombre.toUpperCase(),
+          tipo_cuenta: "Ingreso",
+          categoria: isIngreso ? "Otros Ingresos" : "Descuentos",
+          concepto: formData.nombre.toUpperCase(),
           monto: parseFloat(formData.monto),
+          estado: "Pagado",
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
-            queryKey: ["reporte-ingresos", id_doc],
-          });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
 
           setNotification({
             show: true,

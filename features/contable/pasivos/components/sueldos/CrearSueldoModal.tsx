@@ -16,9 +16,11 @@ const TIPOS = [
 export default function RegistrarSueldoModal({
   isOpen,
   onClose,
+  defaultTipo = "sueldo",
 }: {
   isOpen: boolean;
   onClose: () => void;
+  defaultTipo?: string;
 }) {
   const queryClient = useQueryClient();
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
@@ -38,7 +40,18 @@ export default function RegistrarSueldoModal({
   const [formData, setFormData] = useState({
     nombre: "",
     monto: "",
-    tipo: "sueldo",
+    tipo: defaultTipo,
+  });
+
+  useState(() => {
+    if (isOpen) {
+      setFormData((prev) => ({ ...prev, tipo: defaultTipo }));
+    }
+  });
+
+  // Efecto para sincronizar el tipo si cambia el tab mientras el modal está cerrado o al abrirlo
+  useState(() => {
+    setFormData((prev) => ({ ...prev, tipo: defaultTipo }));
   });
 
   // Usamos una mutación genérica, la URL se define en el handleContinue
@@ -58,24 +71,33 @@ export default function RegistrarSueldoModal({
     // 1. Construir ID del documento (ID_YYYY_MM)
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
-
-    // 2. Definir endpoint dinámico basado en el selector
-    const endpoint = `/admin/reportes/${id_doc}/pasivos/${formData.tipo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: endpoint,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          nombre: formData.nombre.toUpperCase(),
+          tipo_cuenta: "Pasivo",
+          categoria: "Sueldos",
+          concepto: formData.nombre.toUpperCase(),
           monto: parseFloat(formData.monto),
+          estado: "Pendiente",
+          detalles_factura: {
+            rif: "N/A",
+            numero_factura: `SLD-${Date.now()}`,
+            fecha_factura: new Date().toISOString(),
+            fecha_vencimiento: new Date().toISOString(),
+            monto_exento: 0,
+            base_imponible: parseFloat(formData.monto),
+            iva: 0,
+            descuento: 0,
+          },
         },
       },
       {
         onSuccess: () => {
-          // Invalidamos el reporte mensual para que las tablas de la página se refresquen
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
-
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

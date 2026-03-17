@@ -10,7 +10,7 @@ import {
   ReporteFinanciero,
   ItemFinanciero,
 } from "@/features/contable/types/activos.constans";
-
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine } from "react-icons/ri";
 
@@ -21,16 +21,15 @@ export default function ServiciosPage() {
   // 1. Configuración del periodo actual
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  // 2. Consulta al reporte mensual real
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", selectedPharmacy?.id, periodoActual],
-    `/admin/reportes/${selectedPharmacy?.id}_${periodoActual}`,
-    { enabled: !!selectedPharmacy?.id },
-  );
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
 
-  // 3. Extraer servicios (ajusta según la estructura de tu JSON de reporte)
-  const serviciosData = data?.gastos?.servicio || [];
+  const { data: movements = [], isLoading } = useMovements("Gasto", "Servicio");
+
+  const serviciosData = movements;
 
   const total = useMemo(
     () =>
@@ -42,7 +41,7 @@ export default function ServiciosPage() {
   );
 
   const columns = [
-    { header: "NOMBRE", key: "nombre", align: "left" as const },
+    { header: "NOMBRE", key: "concepto", align: "left" as const },
     {
       header: "MONTO",
       key: "monto",

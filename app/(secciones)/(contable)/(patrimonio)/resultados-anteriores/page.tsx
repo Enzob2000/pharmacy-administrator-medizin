@@ -8,6 +8,7 @@ import { RegistrarResultadoModal } from "@/features/contable/patrimonio/componen
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine } from "react-icons/ri";
 
@@ -22,19 +23,18 @@ export default function ResultadosAnterioresPage() {
   const periodoActual = `${year}_${month}`;
 
   const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  // 2. Llamada al API
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc],
-    `/admin/reportes/${id_doc}`,
-    { enabled: !!id_doc },
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Patrimonio",
+    "Resultados Anteriores",
   );
 
-  // 3. Extraer data de resultados anteriores
-  const resultadosData = useMemo(() => {
-    return data?.patrimonio?.resultados_anteriores || [];
-  }, [data]);
+  // 3. Extraer data
+  const resultadosData = movements;
 
   // // console.log(resultadosData);
 

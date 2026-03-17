@@ -64,26 +64,26 @@ export default function RegistrarGarantiaModal({
       return;
     }
 
-    // 2. Construcción dinámica del id_doc (Siguiendo tu patrón: ID_YYYY_MM)
     const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const id_doc = `${selectedPharmacy.id}_${year}_${month}`;
-
-    const payload = {
-      nombre: formData.nombre.toUpperCase(),
-      costo: parseFloat(formData.monto),
-    };
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/activos/garantia`,
-        body: payload,
+        url: `/admin/reportes/${id_doc}/movimientos`,
+        body: {
+          tipo_cuenta: "Activo",
+          categoria: "Garantías",
+          concepto: formData.nombre.toUpperCase(),
+          monto: parseFloat(formData.monto),
+          estado: "Pagado",
+        },
       },
       {
         onSuccess: () => {
           // Invalidamos la query del reporte para que la tabla se actualice
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
 
           setNotification({
             show: true,

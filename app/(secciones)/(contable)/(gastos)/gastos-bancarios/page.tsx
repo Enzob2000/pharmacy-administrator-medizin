@@ -10,7 +10,7 @@ import {
   ReporteFinanciero,
   ItemFinanciero,
 } from "@/features/contable/types/activos.constans";
-
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 
 export default function GastosBancariosPage() {
@@ -19,16 +19,22 @@ export default function GastosBancariosPage() {
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", selectedPharmacy?.id, periodoActual],
-    `/admin/reportes/${selectedPharmacy?.id}_${periodoActual}`,
-    { enabled: !!selectedPharmacy?.id },
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements("Gasto");
+
+  const comisionesData = useMemo(
+    () => movements.filter((m: any) => m.categoria === "Comisiones Bancarias"),
+    [movements],
   );
-
-  // Extraer data del reporte mensual (ajusta estas rutas según tu JSON real)
-  const comisionesData = data?.gastos?.bancarios.comisiones || [];
-  const interesesData = data?.gastos?.bancarios.intereses || [];
+  const interesesData = useMemo(
+    () => movements.filter((m: any) => m.categoria === "Intereses Bancarios"),
+    [movements],
+  );
 
   const totalComisiones = useMemo(
     () =>
@@ -48,7 +54,7 @@ export default function GastosBancariosPage() {
   );
 
   const columns = [
-    { header: "NOMBRE DEL BANCO", key: "banco", align: "left" as const },
+    { header: "NOMBRE DEL BANCO", key: "concepto", align: "left" as const },
     {
       header: "MONTO",
       key: "monto",

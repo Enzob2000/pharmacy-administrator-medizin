@@ -8,7 +8,7 @@ import { RegistrarFinancieroModal } from "@/features/contable/ingresos/component
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { RiAddLine } from "react-icons/ri";
-import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 
 export default function DescuentosPage() {
@@ -17,17 +17,18 @@ export default function DescuentosPage() {
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id;
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-ingresos", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}`,
-    { enabled: !!id_doc },
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Ingreso",
+    "Descuentos",
   );
 
-  const descuentosData = useMemo(() => {
-    return data?.ingresos?.descuentos || [];
-  }, [data]);
+  const descuentosData = movements;
 
   const total = useMemo(() => {
     return descuentosData.reduce(

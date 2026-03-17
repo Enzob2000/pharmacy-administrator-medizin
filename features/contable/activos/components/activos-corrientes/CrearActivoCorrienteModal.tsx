@@ -45,38 +45,32 @@ export default function RegistrarActivoCorrienteModal({
     }
 
     const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const periodoActual = `${year}_${month}`;
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
-    const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-    const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
-
-    if (!id_doc) return;
-
-    // Determinamos el endpoint basado en el tipo
-    const endpointSuffix =
-      formData.tipo === "islr-retenido" ? "isrl_retenido" : "isrl_anticipo";
-
-    const payload = {
-      nombre:
-        formData.tipo === "islr-retenido" ? "ISRL RETENIDO" : "ANTICIPO ISRL",
-      monto: parseFloat(formData.monto),
-    };
+    const nombreConcepto =
+      formData.tipo === "islr-retenido" ? "ISLR Retenido" : "ISLR Anticipo";
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/activos/${endpointSuffix}`,
-        body: payload,
+        url: `/admin/reportes/${id_doc}/movimientos`,
+        body: {
+          tipo_cuenta: "Activo",
+          categoria: "Activos Corrientes",
+          concepto: nombreConcepto,
+          monto: parseFloat(formData.monto),
+          estado: "Pagado",
+        },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",
             title: "¡Registro Exitoso!",
-            message: `Se ha registrado el ${payload.nombre} correctamente.`,
+            message: `Se ha registrado el ${nombreConcepto} correctamente.`,
           });
           setFormData({ tipo: "isrl-retenido", monto: "" });
         },

@@ -58,22 +58,28 @@ export default function RegistrarSimpleGastoModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
-    // Construcción de la URL dinámica
-    const finalUrl = `/admin/reportes/${id_doc}${apiEndpoint}`;
+    // Construcción de la URL unificada
+    const finalUrl = `/admin/reportes/${id_doc}/movimientos`;
+
+    const payload = {
+      tipo_cuenta: "Gasto",
+      categoria: title, // Usamos el title como categoría (e.g., "Honorarios", "Servicios")
+      concepto: formData.nombre.toUpperCase(),
+      monto: parseFloat(formData.monto),
+      estado: "Pagado",
+    };
 
     mutate(
       {
         url: finalUrl,
-        body: {
-          nombre: formData.nombre.toUpperCase(),
-          monto: parseFloat(formData.monto),
-        },
+        body: payload,
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

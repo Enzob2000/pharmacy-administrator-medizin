@@ -43,19 +43,24 @@ export function RegistrarResultadoModal({ isOpen, onClose }: Props) {
     }
 
     const date = new Date();
-    const id_doc = `${selectedPharmacy.id}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/patrimonio/resultado-anterior`,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          anio: parseInt(formData.nombre, 10),
-          saldo: parseFloat(formData.monto),
+          tipo_cuenta: "Patrimonio",
+          categoria: "Resultados Anteriores",
+          concepto: `EJERCICIO ${formData.nombre}`,
+          monto: parseFloat(formData.monto),
+          estado: "Pagado",
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

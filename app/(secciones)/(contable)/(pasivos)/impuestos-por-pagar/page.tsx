@@ -11,39 +11,67 @@ import { CgSpinnerTwo } from "react-icons/cg";
 import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
 
 import { PageHeader } from "@/components/shared/layout/PageHeader";
-import { RiAddLine } from "react-icons/ri";
+import { RiAddLine, RiMoneyDollarCircleLine } from "react-icons/ri";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useQueryClient } from "@tanstack/react-query";
+import { AbonoModal } from "@/features/contable/shared/components/AbonoModal";
+
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 
 export default function ImpuestosPage() {
   const [isAdding, setIsAdding] = useState(false);
-  const [isSwitching, setIsSwitching] = useState(false);
-
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const { isReadOnly } = usePermissions();
+  const queryClient = useQueryClient();
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", selectedPharmacy?.id, periodoActual],
-    `/admin/reportes/${selectedPharmacy?.id}_${periodoActual}`,
-    { enabled: !!selectedPharmacy?.id },
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
+
+  // 2. New Unified Hook
+  const { useMovements, useAbonar } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Pasivo",
+    "Impuestos por Pagar",
   );
 
-  console.log(JSON.stringify(data, null, 2));
+  const { mutate: abonar, isPending: isAbonando } = useAbonar();
 
-  const impuestosData = useMemo(() => {
-    const montoImpuesto = data?.pasivos?.impuestos_por_pagar;
+  const handleConfirmarAbono = (monto: number) => {
+    if (!selectedItem) return;
 
-    if (typeof montoImpuesto === "number") {
-      return [
-        {
-          nombre: "Impuestos del Periodo",
-          monto: montoImpuesto,
+    const idMovimiento =
+      typeof selectedItem.id === "object"
+        ? `${selectedItem.id.tb}:${selectedItem.id.id.String || selectedItem.id.id}`
+        : selectedItem.id;
+
+    abonar(
+      {
+        url: `/admin/movimientos/${idMovimiento}/abono`,
+        body: { abono: monto },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
+          setSelectedItem(null);
         },
-      ];
-    }
+      },
+    );
+  };
 
-    return [];
-  }, [data]);
+  // Mapeo de datos
+  const impuestosData = useMemo(() => {
+    return (movements || []).map((m) => ({
+      ...m,
+      id: m.id?.key?.String || m.fecha_registro,
+      nombre: m.concepto,
+      monto: m.monto,
+    }));
+  }, [movements]);
 
   const total = useMemo(() => {
     if (!Array.isArray(impuestosData)) return 0;
@@ -55,26 +83,51 @@ export default function ImpuestosPage() {
   }, [impuestosData]);
 
   const columns = [
-    { header: "DESCRIPCIÓN", key: "nombre", align: "left" as const },
+    {
+      header: "DESCRIPCIÓN",
+      key: "nombre",
+      align: "left" as const,
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[60%]",
+      className: "text-left px-10 py-6 w-[60%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.nombre}
+        </span>
+      ),
+    },
     {
       header: "MONTO A PAGAR",
       key: "monto",
       align: "right" as const,
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-right px-10 py-6 w-[40%]",
       render: (item: any) => (
-        <div className="text-right font-bold text-gray-600">
-          ${" "}
-          {(Number(item.monto) || 0).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}{" "}
-          USD
+        <div className="flex items-center justify-end gap-3">
+          <div className="font-bold text-gray-800 text-sm">
+            ${" "}
+            {(Number(item.monto) || 0).toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </div>
+          {!isReadOnly && (
+            <button
+              onClick={() => setSelectedItem(item)}
+              title="Abonar"
+              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all active:scale-95"
+            >
+              <RiMoneyDollarCircleLine size={20} />
+            </button>
+          )}
         </div>
       ),
     },
   ];
 
   const renderFooter = () => (
-    <div className="flex justify-between items-center px-8 py-5 bg-[#0061FF] text-white">
+    <div className="flex justify-between items-center px-12 py-8 bg-[#0061FF] text-white">
       <div className="flex flex-col">
         <span className="text-[10px] font-black uppercase opacity-70 tracking-tighter">
           Total Acumulado
@@ -111,7 +164,7 @@ export default function ImpuestosPage() {
           </button>
         </PageHeader>
 
-        <div className="max-w-2xl bg-white rounded-3xl shadow-2xl shadow-blue-900/5 border border-gray-50 overflow-hidden relative">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
           <DataTable
             data={impuestosData as any}
             columns={columns}
@@ -127,6 +180,15 @@ export default function ImpuestosPage() {
         isOpen={isAdding}
         onClose={() => setIsAdding(false)}
       />
+
+      {selectedItem && (
+        <AbonoModal
+          item={selectedItem}
+          isPending={isAbonando}
+          onClose={() => setSelectedItem(null)}
+          onConfirm={handleConfirmarAbono}
+        />
+      )}
     </DashboardLayout>
   );
 }

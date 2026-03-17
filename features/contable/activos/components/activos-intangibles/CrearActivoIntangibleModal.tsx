@@ -73,27 +73,26 @@ export default function CraerActivoIntangibleModal({
       return;
     }
 
-    // --- PREPARACIÓN DEL ENDPOINT DINÁMICO ---
     const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const id_doc = `${selectedPharmacy.id}_${year}_${month}`;
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
-    const payload = {
-      nombre: formData.nombreActivo.toUpperCase(),
-      costo: parseFloat(formData.costo),
-    };
-
-    // Usamos la ruta dinámica aquí
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/activos/intangible`,
-        body: payload,
+        url: `/admin/reportes/${id_doc}/movimientos`,
+        body: {
+          tipo_cuenta: "Activo",
+          categoria: "Activos Fijos - Intangibles",
+          concepto: formData.nombreActivo.toUpperCase(),
+          monto: parseFloat(formData.costo),
+          estado: "Pagado",
+        },
       },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({
-            queryKey: ["reporte-mensual", id_doc],
+            queryKey: ["accountant"],
           });
           setNotification({
             show: true,

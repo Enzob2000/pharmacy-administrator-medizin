@@ -12,49 +12,57 @@ export interface FacturaResumen {
 
 export const columns = [
   {
-    header: "Fecha",
+    header: "FECHA",
     key: "fecha_factura",
-    // Limpiamos el formato ISO: 2026-03-16T00:00:00Z -> 2026-03-16
+    align: "left" as const,
+    headerClassName:
+      "text-left px-6 text-[10px] font-black text-white uppercase tracking-widest w-[15%]",
+    className: "text-left px-6 py-4 w-[15%]",
     render: (item: any) => (
-      <span className="font-medium text-slate-600">
-        {item.fecha_factura ? item.fecha_factura.split("T")[0] : "---"}
+      <span className="font-bold text-gray-800 text-xs">
+        {item.detalles_factura?.fecha_factura
+          ? item.detalles_factura.fecha_factura.split("T")[0]
+          : item.fecha_registro.split("T")[0]}
       </span>
     ),
   },
   {
     header: "EMPRESA / PROVEEDOR",
     key: "nombre_empresa",
+    align: "left" as const,
+    headerClassName:
+      "text-left px-6 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+    className: "text-left px-6 py-4 w-[40%]",
     render: (item: any) => (
-      <span className="font-bold text-gray-700 uppercase">
-        {item.nombre_empresa || "---"}
+      <span className="font-bold text-gray-800 text-xs uppercase">
+        {item.concepto || item.detalles_factura?.nombre_empresa || "---"}
       </span>
     ),
   },
   {
-    header: "RIF",
+    header: "RIF / DOCUMENTO",
     key: "rif",
+    align: "center" as const,
+    headerClassName:
+      "text-center px-6 text-[10px] font-black text-white uppercase tracking-widest w-[20%]",
+    className: "text-center px-6 py-4 w-[20%]",
     render: (item: any) => (
-      <span className="text-gray-500 font-medium">{item.rif || "---"}</span>
-    ),
-  },
-  {
-    header: "Nº Factura",
-    key: "numero_factura",
-    render: (item: any) => (
-      <span className="text-gray-600 font-black">
-        {item.numero_factura || "---"}
+      <span className="text-gray-500 font-bold text-xs">
+        {item.detalles_factura?.rif || "---"}
       </span>
     ),
   },
   {
-    header: "Subtotal",
-    key: "monto_total",
-    headerClassName: "text-right",
-    className: "text-right",
+    header: "MONTO TOTAL",
+    key: "monto",
+    align: "right" as const,
+    headerClassName:
+      "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[25%]",
+    className: "text-right px-10 py-4 w-[25%]",
     render: (item: any) => (
-      <span className="font-bold text-slate-800">
+      <span className="font-black text-gray-800 text-sm">
         ${" "}
-        {(item.monto_total ?? 0).toLocaleString(undefined, {
+        {(item.monto ?? 0).toLocaleString(undefined, {
           minimumFractionDigits: 2,
         })}
       </span>
@@ -64,30 +72,40 @@ export const columns = [
 
 export const columnsChica = [
   {
-    header: "Fecha",
+    header: "FECHA",
     key: "fecha",
-    // Aplicamos la misma limpieza para Caja Chica
+    align: "left" as const,
+    headerClassName:
+      "text-left px-6 text-[10px] font-black text-white uppercase tracking-widest w-[20%]",
+    className: "text-left px-6 py-4 w-[20%]",
     render: (item: any) => (
-      <span className="font-medium text-slate-600">
-        {item.fecha ? item.fecha.split("T")[0] : "---"}
+      <span className="font-bold text-gray-800 text-xs">
+        {item.fecha_registro.split("T")[0]}
       </span>
     ),
   },
   {
-    header: "Nº Factura",
-    key: "numero_factura",
+    header: "CONCEPTO",
+    key: "concepto",
+    align: "left" as const,
+    headerClassName:
+      "text-left px-6 text-[10px] font-black text-white uppercase tracking-widest w-[50%]",
+    className: "text-left px-6 py-4 w-[50%]",
     render: (item: any) => (
-      <span className="text-gray-600 font-black">
-        {item.numero_factura || "---"}
+      <span className="font-bold text-gray-800 text-xs uppercase">
+        {item.concepto || "---"}
       </span>
     ),
   },
   {
+    header: "MONTO",
     key: "monto",
-    headerClassName: "text-right",
-    className: "text-right",
+    align: "right" as const,
+    headerClassName:
+      "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+    className: "text-right px-10 py-4 w-[30%]",
     render: (item: any) => (
-      <span className="font-bold text-slate-800">
+      <span className="font-black text-gray-800 text-sm">
         ${" "}
         {(item.monto ?? 0).toLocaleString(undefined, {
           minimumFractionDigits: 2,

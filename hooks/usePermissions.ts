@@ -4,43 +4,51 @@ export const usePermissions = () => {
   const profile = useAuthStore((state: any) => state.profile);
   const permits = profile?.permits || [];
 
-  const isAdmin =
-    profile?.role === "admin" ||
-    profile?.role === "superAdmin" ||
-    permits.includes("Admin") ||
-    permits.includes("superAdmin");
+  // Role flags (Case-insensitive just in case)
+  const isSuperAdmin =
+    profile?.role === "superAdmin" || profile?.role === "SUPER_ADMIN";
+  const isAdminRole = profile?.role === "admin" || profile?.role === "ADMIN";
 
-  const isAdministrativo = permits.includes("Administrativo");
-  const isContable =
-    permits.includes("Contable") || permits.includes("Gestion y Contable");
-  const isGestion = permits.includes("Gestion");
+  const hasAdminPermit = permits.some(
+    (p: string) => p.toLowerCase() === "admin",
+  );
+  const hasAdministrativoPermit = permits.some(
+    (p: string) => p.toLowerCase() === "administrativo",
+  );
+  const hasContablePermit = permits.some(
+    (p: string) => p.toLowerCase() === "contable",
+  );
+  const hasGestionPermit = permits.some(
+    (p: string) => p.toLowerCase() === "gestion",
+  );
 
-  // El usuario puede crear en contabilidad si es Admin, Administrativo, o tiene ambos (Gestión y Administrativo)
-  // Según lo solicitado: "admin y esos en conjunto de los que tienen gestion y administrativo o administrativo"
+  // El usuario puede CREAR si es Admin o Administrativo
   const canCreateInAccounting =
-    isAdmin || isAdministrativo || (isGestion && isAdministrativo);
+    isSuperAdmin || isAdminRole || hasAdminPermit || hasAdministrativoPermit;
+
+  // El usuario es SOLO LECTURA si tiene permit contable y NO tiene permisos de creación
+  const isReadOnly = hasContablePermit && !canCreateInAccounting;
 
   // Solo Admin y Administrativo pueden cambiar de vista
-  const canToggleView = isAdmin || isAdministrativo || isGestion;
+  const canToggleView = canCreateInAccounting || hasGestionPermit;
 
   // Solo Admin puede gestionar usuarios
-  const canManageUsers = isAdmin;
+  const canManageUsers = isSuperAdmin || isAdminRole;
 
   // Lógica de visibilidad de tabs en el Navbar
-  const showGestionTab = isAdmin || isGestion;
-  const showAdminTab = isAdmin || isAdministrativo;
-  const showSeniatTab = isAdmin || permits.includes("Seniat");
+  const showGestionTab = isSuperAdmin || isAdminRole || hasGestionPermit;
+  const showAdminTab = isSuperAdmin || isAdminRole || hasAdministrativoPermit;
+  const showSeniatTab =
+    isSuperAdmin || permits.some((p: string) => p.toLowerCase() === "seniat");
 
-  // El tab contable NO se muestra para Admin ni para Administrativo (ellos usan el tab Admin)
-  // Se muestra para usuarios que son exclusivamente Contables
-  const showContableTab = !isAdmin && !isAdministrativo && isContable;
+  // El tab contable se muestra para quienes tienen el permiso contable
+  const showContableTab = hasContablePermit;
 
   return {
     permits,
-    isAdmin,
-    isAdministrativo,
-    isContable,
-    isGestion,
+    isSuperAdmin,
+    isAdmin: isAdminRole || hasAdminPermit,
+    isReadOnly,
     canCreateInAccounting,
     canToggleView,
     canManageUsers,

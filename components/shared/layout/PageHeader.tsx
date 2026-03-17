@@ -4,6 +4,7 @@ import React, { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 import { useViewStore } from "@/store/useViewStore";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface PageHeaderProps {
   title: string;
@@ -19,10 +20,15 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const { view } = useViewStore();
+  const { isReadOnly } = usePermissions();
 
   // Determinamos si se deben mostrar las acciones (solo en GESTION y ADMINISTRATIVO)
+  // Pero si es solo lectura por permiso contable, ocultamos.
   const showActions =
-    view === "OPERATIVA" || view === "ADMINISTRATIVO" || view === "CONTABLE";
+    (view === "OPERATIVA" ||
+      view === "ADMINISTRATIVO" ||
+      view === "CONTABLE") &&
+    !isReadOnly;
 
   return (
     <div

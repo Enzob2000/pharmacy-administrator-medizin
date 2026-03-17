@@ -53,7 +53,8 @@ export default function RegistrarRetencionModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     // Determinamos el tipo: si es "Otro", usamos customTipo
     const tipoFinal =
@@ -63,16 +64,28 @@ export default function RegistrarRetencionModal({
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/pasivos/retencion`,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          nombre: formData.nombre,
-          tipo: tipoFinal,
+          tipo_cuenta: "Pasivo",
+          categoria: "Retenciones",
+          concepto: formData.nombre.toUpperCase(),
           monto: parseFloat(formData.monto),
+          estado: "Pendiente",
+          detalles_factura: {
+            rif: "N/A",
+            numero_factura: `RET-${Date.now()}`,
+            fecha_factura: new Date().toISOString(),
+            fecha_vencimiento: new Date().toISOString(),
+            monto_exento: 0,
+            base_imponible: 0,
+            iva: 0,
+            descuento: 0,
+          },
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

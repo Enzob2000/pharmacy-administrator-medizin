@@ -8,6 +8,7 @@ import { RegistrarPatrimonioModal } from "@/features/contable/patrimonio/compone
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine } from "react-icons/ri";
 
@@ -22,20 +23,18 @@ export default function CapitalNegocioPage() {
   const periodoActual = `${year}_${month}`;
 
   const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  // 2. Llamada al API del reporte mensual
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc],
-    `/admin/reportes/${id_doc}`,
-    { enabled: !!id_doc },
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Patrimonio",
+    "Capital de Negocio",
   );
 
-  // 3. Extraer la data de capital desde patrimonio
-  const capitalData = useMemo(() => {
-    // Ajustar 'capital' según como venga en tu interfaz de ReporteFinanciero
-    return data?.patrimonio?.capital_del_negocio || [];
-  }, [data]);
+  // 3. Extraer la data
+  const capitalData = movements;
 
   // 4. Calcular total dinámico
   const total = useMemo(() => {

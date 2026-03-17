@@ -71,27 +71,35 @@ export default function RegistrarGastosConstitucionModal({
     //   ? selectedPharmacy.id.split(":")[1]
     //   : selectedPharmacy.id;
 
-    // 2. Construcción dinámica de la URL (Justo antes de enviar)
     const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const id_doc = `${selectedPharmacy.id}_${year}_${month}`;
-
-    const payload = {
-      // id: ulid(),
-      nombre: formData.nombreActivo.toUpperCase(),
-      costo: parseFloat(formData.costo),
-      // created_at: new Date().toISOString(),
-    };
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/activos/gasto-constitucion`,
-        body: payload,
+        url: `/admin/reportes/${id_doc}/movimientos`,
+        body: {
+          tipo_cuenta: "Activo",
+          categoria: "Gastos de Constitución",
+          concepto: formData.nombreActivo.toUpperCase(),
+          monto: parseFloat(formData.costo),
+          estado: "Pagado",
+          detalles_factura: {
+            rif: "N/A",
+            numero_factura: ulid(),
+            fecha_factura: new Date().toISOString(),
+            fecha_vencimiento: new Date().toISOString(),
+            monto_exento: 0,
+            base_imponible: 0,
+            iva: 0,
+            descuento: 0,
+          },
+        },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["gastos-constitucion"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

@@ -62,21 +62,23 @@ export default function RegistrarImpuestoModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
-
-    const endpoint = `/admin/reportes/${id_doc}/pasivos/impuesto`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: endpoint,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          nombre: formData.nombre.toUpperCase().trim(),
+          tipo_cuenta: "Pasivo",
+          categoria: "Impuestos por Pagar",
+          concepto: formData.nombre.toUpperCase().trim(),
           monto: montoNum,
+          estado: "Pendiente",
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

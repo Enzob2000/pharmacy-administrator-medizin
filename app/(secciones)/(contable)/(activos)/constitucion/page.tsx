@@ -4,21 +4,40 @@ import { useState, useMemo } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import CrearGastoConstitucionModal from "@/features/contable/activos/components/gastos-constitucion/RegistrarGastoConstitucionModal";
-import { useApiQuery } from "@/hooks/useApi";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import {
-  ReporteFinanciero,
-  ItemFinanciero,
-} from "@/features/contable/types/activos.constans";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine } from "react-icons/ri";
 
 const COLUMNS = [
-  { header: "NOMBRE", key: "nombre" },
   {
-    header: "COSTO",
+    header: "NOMBRE DEL GASTO",
+    key: "nombre",
+    align: "left" as const,
+    headerClassName:
+      "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[60%]",
+    className: "text-left px-10 py-6 w-[60%]",
+    render: (item: any) => (
+      <span className="font-bold text-gray-800 text-xs uppercase">
+        {item.nombre}
+      </span>
+    ),
+  },
+  {
+    header: "COSTO TOTAL (USD)",
     key: "costo",
-    render: (item: any) => `${item.costo} USD`,
+    align: "right" as const,
+    headerClassName:
+      "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+    className: "text-right px-10 py-6 w-[40%]",
+    render: (item: any) => (
+      <span className="font-black text-gray-800 text-sm tabular-nums">
+        ${" "}
+        {Number(item.costo).toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+        })}
+      </span>
+    ),
   },
 ];
 
@@ -28,25 +47,29 @@ export default function GastosConstitucionPage() {
 
   // 1. Generar periodo para la consulta (YYYY-MM)
   const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const periodoActual = `${year}_${month}`;
+  const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
   // Robustecimiento de ID para evitar prefijos si existen
   const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  // 2. Llamada al API (Abarca todo el JSON)
-  const { data, isLoading, error, refetch } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc],
-    `/admin/reportes/${id_doc}`,
-    { enabled: !!id_doc },
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Activo",
+    "Gastos de Constitución",
   );
 
-  // 3. Extraer solo lo que necesitamos (Gastos Constitucion)
+  // 3. Mapeo de datos
   const gastos_cons = useMemo(() => {
-    return data?.activos?.gastos_constitucion || [];
-  }, [data]);
+    return (movements || []).map((m) => ({
+      ...m,
+      id: m.id?.key?.String || m.fecha_registro,
+      nombre: m.concepto,
+      costo: m.monto,
+    }));
+  }, [movements]);
 
   // 4. Calcular total dinámico
   const totalCosto = useMemo(() => {
@@ -73,27 +96,22 @@ export default function GastosConstitucionPage() {
           </button>
         </PageHeader>
 
-        <div className="max-w-3xl bg-white rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.04)] border border-gray-100/50 overflow-hidden backdrop-blur-sm">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
           <DataTable
             data={gastos_cons}
             columns={COLUMNS}
             loading={isLoading}
             renderFooter={() => (
-              <div className="bg-[#5D7CFF] text-white px-12 py-5 flex justify-between items-center relative overflow-hidden">
-                <div className="relative z-10">
-                  <span className="text-[11px] font-black uppercase tracking-[0.2em]">
-                    TOTALES GASTOS CONSTITUCIÓN
-                  </span>
-                </div>
-                <div className="text-right relative z-10">
-                  <span className="text-lg font-black tracking-tight">
-                    ${" "}
-                    {totalCosto.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                    })}{" "}
-                    USD
-                  </span>
-                </div>
+              <div className="bg-[#0061FF] text-white px-12 py-8 flex justify-between items-center">
+                <span className="text-sm font-black uppercase tracking-widest">
+                  Total Gastos Constitución
+                </span>
+                <span className="text-3xl font-black">
+                  ${" "}
+                  {totalCosto.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                  })}
+                </span>
               </div>
             )}
           />

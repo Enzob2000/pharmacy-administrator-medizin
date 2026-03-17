@@ -1,5 +1,48 @@
 // ==========================================
-// Helpers Reutilizables
+// Enums y Tipos Base (Nuevo Esquema)
+// ==========================================
+
+export type TipoCuenta =
+  | "Ingreso"
+  | "Activo"
+  | "Pasivo"
+  | "Patrimonio"
+  | "Gasto";
+
+export type EstadoMovimiento = "Pendiente" | "Pagado";
+
+export interface DetalleFactura {
+  rif: string;
+  numero_factura: string;
+  fecha_factura: string; // Datetime ISO
+  fecha_vencimiento: string; // Datetime ISO
+  monto_exento: number;
+  base_imponible: number;
+  iva: number;
+  descuento: number;
+}
+
+export interface MovimientoFinanciero {
+  id?: {
+    table: string;
+    key: {
+      String: string;
+    };
+  };
+  id_reporte: string;
+  tipo_cuenta: TipoCuenta;
+  categoria: string;
+  concepto: string;
+  monto: number;
+  saldo_pendiente?: number;
+  estado?: EstadoMovimiento;
+  numero_comprobante?: string;
+  detalles_factura?: DetalleFactura;
+  fecha_registro: string; // Datetime ISO
+}
+
+// ==========================================
+// Helpers Reutilizables (Legacy - para compatibilidad)
 // ==========================================
 
 export interface ItemNombreMonto {
@@ -30,74 +73,37 @@ export interface ResultadoAnterior {
 }
 
 // ==========================================
-// Estructuras Específicas
-// ==========================================
-
-export interface SueldoLiquidacion {
-  sueldos: ItemNombreMonto[];
-  liquidaciones: ItemNombreMonto[];
-}
-
-export interface ProvisionesPorPagar {
-  utilidades: ItemNombreMonto[];
-  vacaciones: ItemNombreMonto[];
-  indemnizacion: ItemNombreMonto[];
-}
-
-export interface Patrimonio {
-  capital_del_negocio: ItemNombreMonto[];
-  reserva_legal: ItemNombreMonto[];
-  resultados_anteriores: ResultadoAnterior[];
-}
-
-export interface Gastos {
-  administrativos: {
-    sueldos: ItemNombreMonto[];
-    vacaciones: ItemNombreMonto[];
-  };
-  bancarios: {
-    comisiones: GastoBanco[];
-    intereses: GastoBanco[];
-  };
-  mantenimiento: ItemNombreMonto[];
-  servicio: ItemNombreMonto[];
-  honorarios: ItemNombreMonto[];
-}
-
-export interface UtilidadBruta {
-  ingresos: number;
-  costos: number;
-  total: number;
-}
-
-export interface UtilidadNeta {
-  ingresos: number;
-  costos: number;
-  gastos: number;
-  total: number;
-}
-
-// ==========================================
 // Interfaz Principal (ReporteFinanciero)
 // ==========================================
 
 export interface ReporteFinanciero {
-  // Ajustado al objeto ID del JSON
   id: {
     table: string;
     key: {
       String: string;
     };
-  };
+  } | null;
   id_farmacia: string;
   periodo: string; // ISO String: "2026-03-01T00:00:00Z"
   empresa: string;
-  ingresos: {
+  total_ingresos: number;
+  total_activos: number;
+  total_pasivos: number;
+  total_patrimonio: number;
+  total_gastos: number;
+  utilidad_neta: number;
+  iva_debito: number;
+  iva_credito: number;
+  impuestos_por_pagar: number;
+  inventario?: any;
+
+  // Campos legacy para no romper el frontend inmediatamente
+  ingresos?: {
     ventas_totales: number | null;
     otros_ingresos: ItemNombreMonto[];
     descuentos: ItemNombreMonto[];
   };
-  activos: {
+  activos?: {
     caja_general: {
       subtotal: number;
       facturas: any[];
@@ -129,20 +135,17 @@ export interface ReporteFinanciero {
     activos_tangibles: ItemFinanciero[];
     activos_depreciables: ItemFinanciero[];
   };
-  pasivos: {
+  pasivos?: {
     cuentas_por_pagar: any[];
     cuentas_pagadas: any[];
     servicios_por_pagar: any[];
-    sueldo_liquidacion: SueldoLiquidacion;
-    provisiones_por_pagar: ProvisionesPorPagar;
+    sueldo_liquidacion: any;
+    provisiones_por_pagar: any;
     retenciones: any[];
     impuestos_por_pagar: number;
     prestaciones_sociales: any[];
   };
-  patrimonio: Patrimonio;
-  gastos: Gastos;
-  utilidades: {
-    bruta: UtilidadBruta;
-    neta: UtilidadNeta;
-  };
+  patrimonio?: any;
+  gastos?: any;
+  utilidades?: any;
 }

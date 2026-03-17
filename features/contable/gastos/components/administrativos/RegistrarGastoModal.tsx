@@ -59,17 +59,17 @@ export default function RegistrarGastoAdministrativoModal({
     // 1. Construir ID Documento (Farmacia_YYYY_MM)
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
-    // 2. Definir endpoint según el tipo seleccionado
-    const endpoint = `/admin/reportes/${id_doc}/gastos/${formData.tipo}`;
+    const endpoint = `/admin/reportes/${id_doc}/movimientos`;
 
     const payload = {
-      nombre: formData.nombre.toUpperCase(),
+      tipo_cuenta: "Gasto",
+      categoria: formData.tipo === "sueldo" ? "Sueldos" : "Vacaciones",
+      concepto: formData.nombre.toUpperCase(),
       monto: parseFloat(formData.monto),
-      // Si tu backend requiere el ID o created_at aunque no esté en el doc, los dejas,
-      // si no, los quitas para cumplir estrictamente con tu descripción.
-      id: ulid(),
+      estado: "Pagado", // Consideramos los gastos registrados como ya pagados
     };
 
     mutate(
@@ -79,7 +79,7 @@ export default function RegistrarGastoAdministrativoModal({
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

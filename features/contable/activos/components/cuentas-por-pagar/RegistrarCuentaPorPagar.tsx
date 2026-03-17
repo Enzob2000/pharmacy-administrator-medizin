@@ -56,32 +56,38 @@ export default function RegistrarCuentaModal({
       return;
     }
 
-    // 2. Construcción del ID Documento (ID_YYYY_MM)
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
-    // 3. Mapeo de endpoints según el selector
-    const endpointMap: Record<string, string> = {
-      cliente: "cxc-cliente",
-      empleado: "cxc-empleado",
-      // otro: "cxc-otro",
-    };
-
-    const targetEndpoint = endpointMap[formData.tipo];
+    const label = formData.tipo === "cliente" ? "Clientes" : "Empleados";
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/activos/${targetEndpoint}`,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: {
-          nombre: formData.nombre.toUpperCase(),
+          tipo_cuenta: "Activo",
+          categoria: "Cuentas por Cobrar",
+          concepto: `${label} - ${formData.nombre.toUpperCase()}`,
           monto: parseFloat(formData.monto),
+          estado: "Pendiente", // Debería ser pendiente si es por cobrar
+          detalles_factura: {
+            rif: "N/A",
+            numero_factura: `CXC-${Date.now()}`,
+            fecha_factura: new Date().toISOString(),
+            fecha_vencimiento: new Date().toISOString(),
+            monto_exento: 0,
+            base_imponible: 0,
+            iva: 0,
+            descuento: 0,
+          },
         },
       },
       {
         onSuccess: () => {
           // Refrescamos los datos del reporte
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
 
           setNotification({
             show: true,

@@ -92,25 +92,43 @@ export function RegistrarBancoModal({
     }
 
     const date = new Date();
-    const id_doc = `${selectedPharmacy?.id}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId =
+      selectedPharmacy?.id.split(":")[1] || selectedPharmacy?.id || "";
+    const id_doc = `${cleanId}_${periodo}`;
 
-    const payload = {
-      entidad:
-        VENEZUELAN_BANKS.find((b) => b.value === formData.bancoCodigo)?.label ||
-        "",
-      numero_cuenta: `${formData.bancoCodigo}${formData.cuentaCuerpo}`,
-      rif: `J-${formData.rifNumero}-${formData.rifSufijo}`,
-    };
+    const bankName =
+      VENEZUELAN_BANKS.find((b) => b.value === formData.bancoCodigo)?.label ||
+      "";
+    const accountNumber = `${formData.bancoCodigo}${formData.cuentaCuerpo}`;
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/activos/banco`,
-        body: payload,
+        url: `/admin/reportes/${id_doc}/movimientos`,
+        body: {
+          tipo_cuenta: "Activo",
+          categoria: "Bancos",
+          concepto: bankName,
+          monto: 0, // El saldo se carga inicialmente en 0 o se pide un saldo inicial?
+          // Según el modal anterior, no había campo de monto, era solo registro de cuenta.
+          // Pero el esquema requiere monto. Podríamos agregar un campo o dejarlo en 0.
+          // El esquema de Accountant.md dice que MovimientoFinanciero tiene monto.
+          estado: "Pagado",
+          detalles_factura: {
+            rif: `J-${formData.rifNumero}-${formData.rifSufijo}`,
+            numero_factura: accountNumber,
+            fecha_factura: new Date().toISOString(),
+            fecha_vencimiento: new Date().toISOString(),
+            monto_exento: 0,
+            base_imponible: 0,
+            iva: 0,
+            descuento: 0,
+          },
+        },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["bancos"] });
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

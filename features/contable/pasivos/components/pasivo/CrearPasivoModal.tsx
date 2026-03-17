@@ -50,23 +50,26 @@ export default function RegistrarPasivoModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const id_doc = `${selectedPharmacy.id}_${periodo}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     const payload = {
-      nombre_empresa: formData.nombre.toUpperCase(),
-      monto_base: parseFloat(formData.monto),
+      tipo_cuenta: "Pasivo",
+      categoria: "Cuentas por pagar",
+      concepto: formData.nombre.toUpperCase(),
+      monto: parseFloat(formData.monto),
       saldo_pendiente: parseFloat(formData.monto),
-      pagado: false,
+      estado: "Pendiente",
     };
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/pasivos/cuenta-por-pagar`,
+        url: `/admin/reportes/${id_doc}/movimientos`,
         body: payload,
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

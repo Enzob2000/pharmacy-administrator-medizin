@@ -5,38 +5,70 @@ import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout/layout";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery } from "@/hooks/useApi";
-import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { RegistrarBancoModal } from "@/features/contable/activos/components/bancos/RegistarBancoModal";
 import { RiAddLine } from "react-icons/ri";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { usePermissions } from "@/hooks/usePermissions";
 
 const COLUMNS = [
-  { header: "Bancos", key: "entidad" }, // Ajustado a las llaves del JSON
-  { header: "Numeros de Cuentas", key: "numero_cuenta" },
-  { header: "RIF", key: "rif" },
+  {
+    header: "INSTITUCIÓN BANCARIA",
+    key: "concepto",
+    align: "left" as const,
+    headerClassName:
+      "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+    className: "text-left px-10 py-6 w-[40%]",
+    render: (item: any) => (
+      <span className="font-bold text-gray-800 text-xs uppercase">
+        {item.concepto}
+      </span>
+    ),
+  },
+  {
+    header: "NÚMERO DE CUENTA",
+    key: "numero_cuenta",
+    align: "center" as const,
+    headerClassName:
+      "text-center px-6 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+    className: "text-center px-6 py-6 w-[30%]",
+    render: (item: any) => (
+      <span className="font-bold text-gray-600 text-xs tabular-nums">
+        {item.detalles_factura?.numero_factura || "---"}
+      </span>
+    ),
+  },
+  {
+    header: "RIF / IDENTIFICACIÓN",
+    key: "rif",
+    align: "right" as const,
+    headerClassName:
+      "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+    className: "text-right px-10 py-6 w-[30%]",
+    render: (item: any) => (
+      <span className="font-bold text-gray-500 text-xs">
+        {item.detalles_factura?.rif || "---"}
+      </span>
+    ),
+  },
 ];
 
 export default function BancosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
-  const { canCreateInAccounting } = usePermissions();
+  const { canCreateInAccounting, isReadOnly } = usePermissions();
 
-  // Periodo dinámico
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id;
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  // 2. Llamada al API (Abarca todo el JSON)
-  const { data, isLoading, error, refetch } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc, periodoActual],
-    `/admin/reportes/${id_doc}_${periodoActual}`,
-  );
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
 
-  // Extraer el array de bancos
-  const bancos = useMemo(() => {
-    return data?.activos?.bancos || [];
-  }, [data]);
+  const { data: movements = [], isLoading } = useMovements("Activo", "Bancos");
+
+  const bancos = movements;
 
   return (
     <DashboardLayout>

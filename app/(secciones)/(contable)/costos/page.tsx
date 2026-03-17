@@ -6,7 +6,6 @@ import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useApiQuery } from "@/hooks/useApi";
-// IMPORTANTE: Asegúrate de que la ruta apunte a tu archivo de interceptores
 import api from "@/lib/axios";
 import {
   HiOutlineCash,
@@ -16,8 +15,19 @@ import {
 } from "react-icons/hi";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { DetalleFacturaModal } from "@/features/contable/activos/components/caja/components/DetalleFacturaModal";
-import { RiFilterOffLine, RiEyeLine, RiArrowDownSLine } from "react-icons/ri";
-import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
+import {
+  RiFilterOffLine,
+  RiEyeLine,
+  RiArrowDownSLine,
+  RiRefreshLine,
+} from "react-icons/ri";
+import {
+  ReporteFinanciero,
+  MovimientoFinanciero,
+} from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
+import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
+import { cn } from "@/lib/utils";
 
 export default function GestionCostosPage() {
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
@@ -28,45 +38,38 @@ export default function GestionCostosPage() {
   const [sortOrder, setSortOrder] = useState("RECIENTES"); // RECIENTES, ANTIGUAS, MONTO_ALTO, MONTO_BAJO
   const [selectedItem, setSelectedItem] = useState<any>(null);
 
+  const [notification, setNotification] = useState({
+    show: false,
+    type: "success" as "success" | "error",
+    title: "",
+    message: "",
+  });
+
   // 1. Configuración de Tiempos
   const date = new Date();
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
-  const periodoQuery = `${year}_${month}`;
+  const periodoActual = `${year}_${month}`;
 
   const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoQuery}` : null;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  // 2. GET: Obtener reporte actual
-  const { data, isLoading, refetch } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc],
-    `/admin/reportes/${id_doc}`,
-    { enabled: !!id_doc },
-  );
+  // 2. New Unified Hook
+  const { useMovements, useConsolidar } = useAccountant(id_doc);
 
-  // 3. Unificación de facturas (Mapeo que definimos antes)
+  const { data: movements = [], isLoading } = useMovements("Activo");
+  const { mutate: consolidar, isPending: isConsolidating } = useConsolidar();
+
+  // 3. Unificación de facturas
   const facturasUnificadas = useMemo(() => {
-    if (!data?.activos) return [];
-
-    const general = (data.activos.caja_general?.facturas || []).map((f) => ({
-      ...f,
-      numero: f.numero_factura || "S/N",
-      fecha: f.fecha_factura,
-      nombre: f.nombre_empresa || "Proveedor General",
-      monto: f.monto_total || 0,
-      tipo: "General",
+    let combined = (movements || []).map((m: MovimientoFinanciero) => ({
+      ...m,
+      numero: m.detalles_factura?.numero_factura || "S/N",
+      fecha: m.detalles_factura?.fecha_factura || m.fecha_registro || "",
+      nombre: m.concepto || "Proveedor",
+      monto: m.monto || 0,
+      tipo: m.categoria === "Caja General" ? "General" : "Chica",
     }));
-
-    const chica = (data.activos.caja_chica?.registros || []).map((r) => ({
-      ...r,
-      numero: r.numero_factura || "REG-CC",
-      fecha: r.fecha,
-      nombre: "Gasto Caja Chica",
-      monto: r.monto || 0,
-      tipo: "Chica",
-    }));
-
-    let combined = [...general, ...chica];
 
     // --- APLICAR FILTROS ---
     if (filterCaja !== "TODAS") {
@@ -88,19 +91,50 @@ export default function GestionCostosPage() {
         return new Date(b.fecha).getTime() - new Date(a.fecha).getTime();
       if (sortOrder === "ANTIGUAS")
         return new Date(a.fecha).getTime() - new Date(b.fecha).getTime();
-      if (sortOrder === "MONTO_ALTO") return b.monto - a.monto;
-      if (sortOrder === "MONTO_BAJO") return a.monto - b.monto;
+      if (sortOrder === "MONTO_ALTO") return (b.monto || 0) - (a.monto || 0);
+      if (sortOrder === "MONTO_BAJO") return (a.monto || 0) - (b.monto || 0);
       return 0;
     });
 
     return combined;
-  }, [data, filterCaja, search, sortOrder]);
+  }, [movements, filterCaja, search, sortOrder]);
 
   const totalCostosActuales = useMemo(() => {
-    return facturasUnificadas.reduce((acc, curr) => acc + curr.monto, 0);
+    return facturasUnificadas.reduce((acc, curr) => acc + (curr.monto || 0), 0);
   }, [facturasUnificadas]);
 
-  // Definición de columnas (con limpieza de fecha split("T")[0])
+  const handleConsolidar = () => {
+    if (!selectedPharmacy?.id) return;
+
+    consolidar(
+      {
+        url: `/admin/reportes/${id_doc}/consolidar/${selectedPharmacy.id}`,
+      },
+      {
+        onSuccess: () => {
+          setNotification({
+            show: true,
+            type: "success",
+            title: "Consolidación Exitosa",
+            message:
+              "Los totales del reporte han sido actualizados correctamente.",
+          });
+        },
+        onError: (err: any) => {
+          setNotification({
+            show: true,
+            type: "error",
+            title: "Error",
+            message:
+              err.response?.data?.message ||
+              "No se pudo consolidar el reporte.",
+          });
+        },
+      },
+    );
+  };
+
+  // Definición de columnas
   const columns = [
     {
       header: "TIPO",
@@ -142,7 +176,7 @@ export default function GestionCostosPage() {
       headerClassName: "text-right px-8",
       className: "text-right px-8 font-black text-slate-800",
       render: (f: any) =>
-        `$ ${f.monto.toLocaleString("es-VE", { minimumFractionDigits: 2 })}`,
+        `$ ${(f.monto || 0).toLocaleString("es-VE", { minimumFractionDigits: 2 })}`,
     },
   ];
 
@@ -152,7 +186,22 @@ export default function GestionCostosPage() {
         <PageHeader
           title="Control de Costos"
           pharmacyName={selectedPharmacy?.name}
-        />
+        >
+          <button
+            onClick={handleConsolidar}
+            disabled={!selectedPharmacy || isConsolidating}
+            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
+          >
+            <RiRefreshLine
+              className={cn(
+                "group-hover:rotate-180 transition-transform duration-500",
+                isConsolidating && "animate-spin",
+              )}
+              size={20}
+            />
+            {isConsolidating ? "Consolidando..." : "Consolidar Reporte"}
+          </button>
+        </PageHeader>
 
         {/* FILTROS AVANZADOS */}
         <div className="flex flex-wrap items-center gap-4 mb-8 bg-white/50 backdrop-blur-sm p-4 rounded-3xl border border-gray-100/50">
@@ -283,6 +332,14 @@ export default function GestionCostosPage() {
         isOpen={!!selectedItem}
         onClose={() => setSelectedItem(null)}
         data={selectedItem}
+      />
+
+      <NotificationDialog
+        isOpen={notification.show}
+        type={notification.type}
+        title={notification.title}
+        message={notification.message}
+        onClose={() => setNotification((prev) => ({ ...prev, show: false }))}
       />
     </DashboardLayout>
   );

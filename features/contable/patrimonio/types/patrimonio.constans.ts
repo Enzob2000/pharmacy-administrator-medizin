@@ -11,32 +11,32 @@ export interface ResultadoItem {
 }
 
 export const columnsCapital = [
-  { header: "NOMBRE", key: "nombre" },
+  { header: "NOMBRE", key: "concepto" },
   {
     header: "MONTO",
     key: "monto",
-    render: (item: PatrimonioItem) =>
-      `${item.monto.toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`,
+    render: (item: any) =>
+      `${(item.monto || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`,
   },
 ];
 
 export const columnsReservas = [
-  { header: "NOMBRE", key: "nombre" },
+  { header: "NOMBRE", key: "concepto" },
   {
     header: "MONTO",
     key: "monto",
-    render: (item: PatrimonioItem) =>
-      `${item.monto.toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`,
+    render: (item: any) =>
+      `${(item.monto || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`,
   },
 ];
 
 export const columnsResultados = [
-  { header: "AÑO", key: "anio" },
+  { header: "CONCEPTO", key: "concepto" },
   {
     header: "MONTO",
-    key: "saldo",
-    render: (item: ResultadoItem) =>
-      `${item.saldo.toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`,
+    key: "monto",
+    render: (item: any) =>
+      `${(item.monto || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`,
   },
 ];
 

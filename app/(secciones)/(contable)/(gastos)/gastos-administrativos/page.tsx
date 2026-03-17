@@ -10,6 +10,7 @@ import {
   ReporteFinanciero,
   ItemFinanciero,
 } from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine } from "react-icons/ri";
 
@@ -20,17 +21,22 @@ export default function GastosAdministrativosPage() {
   // 1. Obtener Periodo Actual
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  // 2. Query para obtener los datos reales
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", selectedPharmacy?.id, periodoActual],
-    `/admin/reportes/${selectedPharmacy?.id}_${periodoActual}`,
-    { enabled: !!selectedPharmacy?.id },
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements("Gasto");
+
+  const sueldosData = useMemo(
+    () => movements.filter((m: any) => m.categoria === "Sueldos"),
+    [movements],
   );
-
-  // 3. Extraer listas del reporte (ajusta según la estructura real de tu JSON)
-  const sueldosData = data?.gastos?.administrativos?.sueldos || [];
-  const vacacionesData = data?.gastos?.administrativos?.vacaciones || [];
+  const vacacionesData = useMemo(
+    () => movements.filter((m: any) => m.categoria === "Vacaciones"),
+    [movements],
+  );
 
   const totalSueldos = useMemo(
     () =>
@@ -50,7 +56,7 @@ export default function GastosAdministrativosPage() {
   );
 
   const columns = [
-    { header: "NOMBRE", key: "nombre", align: "left" as const },
+    { header: "NOMBRE", key: "concepto", align: "left" as const },
     {
       header: "MONTO",
       key: "monto",

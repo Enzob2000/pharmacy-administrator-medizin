@@ -9,9 +9,9 @@ import {
 } from "@/features/contable/types/activos.constans";
 import { RiAddLine } from "react-icons/ri";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { useApiMutation, useApiQuery } from "@/hooks/useApi";
-import RegistrarInventarioModal from "@/features/contable/activos/components/inventario/RegistrarInventarioModal";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
+import RegistrarInventarioModal from "@/features/contable/activos/components/inventario/RegistrarInventarioModal";
 
 // const TABS = ["MEDICAMENTOS", "MATERIAL MÉDICO", "MICELANIOS"];
 const TABS = ["MEDICAMENTOS"];
@@ -21,76 +21,62 @@ export default function InventarioPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
-  // 1. Generar ID de documento (ID_YYYY_MM)
   const date = new Date();
   const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const id_doc = selectedPharmacy?.id
-    ? `${selectedPharmacy.id}_${periodo}`
-    : null;
 
-  // 2. Carga de datos real desde el API
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["inventario-mensual", id_doc],
-    `/admin/reportes/${id_doc}`,
-    { enabled: !!id_doc },
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodo}` : "";
+
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Activo",
+    "Inventario",
   );
 
-  // 3. Mapeo de datos según el Tab (ajustar según la estructura de tu JSON de respuesta)
+  // 3. Mapeo de datos para la tabla
   const tableData = useMemo(() => {
-    if (!data?.activos?.inventario) return [];
-    if (activeTab === "MEDICAMENTOS")
-      return data?.activos?.inventario?.medicamentos || [];
-    if (activeTab === "MATERIAL MÉDICO")
-      return data?.activos?.inventario?.material_medico || [];
-    if (activeTab === "MICELANIOS")
-      return data?.activos?.inventario?.miscelaneos || [];
-    return [];
-  }, [data, activeTab]);
+    return (movements || [])
+      .filter((m) => m.concepto.startsWith(activeTab))
+      .map((m) => ({
+        ...m,
+        // Adaptamos el concepto para mostrar solo la categoría ingresada
+        categoria: m.concepto.split(" - ")[1] || m.concepto,
+        cantidad: m.monto,
+      }));
+  }, [movements, activeTab]);
 
   const COLUMNS = [
-    { header: "CATEGORÍAS", key: "categoria", align: "left" as const },
     {
-      header: "CANTIDAD",
+      header: "CATEGORÍAS DE INVENTARIO",
+      key: "categoria",
+      align: "left" as const,
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[60%]",
+      className: "text-left px-10 py-6 w-[60%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.categoria}
+        </span>
+      ),
+    },
+    {
+      header: "CANTIDAD TOTAL",
       key: "cantidad",
       align: "right" as const,
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-right px-10 py-6 w-[40%]",
       render: (item: any) => (
-        <span className="font-bold text-gray-600">{item.cantidad}</span>
+        <span className="font-black text-gray-800 text-sm">
+          {item.cantidad?.toLocaleString()}
+        </span>
       ),
     },
   ];
 
-  const { mutate: registrarMedicamentoPost } = useApiMutation("post", "");
-
-  useEffect(() => {
-    if (activeTab === "MEDICAMENTOS" && selectedPharmacy?.id) {
-      const url = `/admin/reportes/${id_doc}/activos/inventario/medicamento`;
-
-      const payload = {
-        id_farmacia: selectedPharmacy.id,
-        periodo: periodo,
-        tipo: "MEDICAMENTOS",
-      };
-
-      console.log("🚀 Disparando POST automático para:", activeTab);
-
-      registrarMedicamentoPost(
-        {
-          url: url,
-          body: payload,
-        },
-        {
-          onSuccess: (res) => {
-            console.log("Respuesta del POST (Medicamentos):", res);
-            // Opcional: Invalida queries si necesitas que la tabla se refresque
-            // queryClient.invalidateQueries({ queryKey: ["inventario-mensual"] });
-          },
-          onError: (err: any) => {
-            console.error("rror en POST automático:", err);
-          },
-        },
-      );
-    }
-  }, [activeTab, selectedPharmacy?.id, registrarMedicamentoPost, periodo]);
+  // Eliminamos el useEffect que hacía el POST automático legacy
 
   return (
     <DashboardLayout>
@@ -126,7 +112,7 @@ export default function InventarioPage() {
           ))}
         </div>
 
-        <div className="max-w-6xl">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
           <DataTable
             data={tableData}
             columns={COLUMNS}

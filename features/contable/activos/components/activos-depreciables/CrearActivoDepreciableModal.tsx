@@ -48,22 +48,27 @@ export default function RegistrarActivoDepreciableModal({
     }
 
     const date = new Date();
-    const id_doc = `${selectedPharmacy.id}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-    const payload = {
-      nombre: formData.nombre.toUpperCase(),
-      costo: parseFloat(formData.costo),
-      depreciacion_anual: parseInt(formData.vidaUtil),
-    };
+    const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
       {
-        url: `/admin/reportes/${id_doc}/activos/depreciable`,
-        body: payload,
+        url: `/admin/reportes/${id_doc}/movimientos`,
+        body: {
+          tipo_cuenta: "Activo",
+          categoria: "Activos Fijos - Depreciables",
+          concepto: formData.nombre.toUpperCase(),
+          monto: parseFloat(formData.costo),
+          estado: "Pagado",
+          detalles_factura: {
+            monto_exento: parseInt(formData.vidaUtil), // Usamos monto_exento para la depreciación/vida útil
+          },
+        },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
             type: "success",

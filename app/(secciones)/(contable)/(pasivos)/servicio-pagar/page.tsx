@@ -5,21 +5,27 @@ import DashboardLayout from "@/components/ui/layout/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarServicioPagarModal from "@/features/contable/pasivos/components/servicioPagar/CrearServicioPagarModal";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { useApiQuery } from "@/hooks/useApi";
-import { HiOutlineClock, HiCheckCircle } from "react-icons/hi";
+import { useQueryClient } from "@tanstack/react-query";
+import { HiOutlineClock, HiCheckCircle, HiX, HiCheck } from "react-icons/hi";
 import { CgSpinnerTwo } from "react-icons/cg";
 
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
-import { RiAddLine } from "react-icons/ri";
+import { RiAddLine, RiMoneyDollarCircleLine } from "react-icons/ri";
+import { AbonoModal } from "@/features/contable/shared/components/AbonoModal";
+import { useContablePermissions } from "@/features/contable/hooks/useContablePermissions";
 
 export default function ServicioPagarPage() {
-  const [isAdding, setIsAdding] = useState(false);
+  const [isRegistrarModalOpen, setIsRegistrarModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"pendientes" | "pagados">(
     "pendientes",
   );
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const { isReadOnly } = useContablePermissions();
   const [isSwitching, setIsSwitching] = useState(false);
 
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const queryClient = useQueryClient();
 
   // --- EFECTO DE TRANSICIÓN ---
   useEffect(() => {
@@ -31,29 +37,71 @@ export default function ServicioPagarPage() {
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-  const { data, isLoading } = useApiQuery<any>(
-    ["reporte-mensual", selectedPharmacy?.id, periodoActual],
-    `/admin/reportes/${selectedPharmacy?.id}_${periodoActual}`,
-    { enabled: !!selectedPharmacy?.id },
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
+
+  // 2. New Unified Hook
+  const { useMovements, useAbonar } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Pasivo",
+    "Servicio por Pagar",
   );
 
-  const serviciosRaw = data?.pasivos?.servicios_por_pagar || [];
+  const { mutate: abonarCuenta, isPending: isAbonando } = useAbonar();
+
+  const handleConfirmarAbono = (monto: number) => {
+    if (!selectedItem || !id_doc) return;
+
+    const idMovimiento =
+      typeof selectedItem.id === "object"
+        ? `${selectedItem.id.tb}:${selectedItem.id.id.String || selectedItem.id.id}`
+        : selectedItem.id;
+
+    const url = `/admin/movimientos/${idMovimiento}/abono`;
+
+    abonarCuenta(
+      {
+        url: url,
+        body: { abono: parseFloat(monto.toString()) },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
+          setSelectedItem(null);
+        },
+        onError: (err: any) => {
+          alert(err.response?.data?.message || "Error al procesar el abono");
+        },
+      },
+    );
+  };
+
+  // Mapeo de datos
+  const serviciosData = useMemo(() => {
+    return (movements || []).map((m: any) => ({
+      ...m,
+      id: m.id,
+      nombre: m.concepto,
+      monto: m.monto,
+    }));
+  }, [movements]);
 
   // Filtrado por Tabs
   const pendientes = useMemo(
-    () => serviciosRaw.filter((s: any) => !s.pagado),
-    [serviciosRaw],
+    () => serviciosData.filter((s: any) => s.estado === "Pendiente"),
+    [serviciosData],
   );
   const pagados = useMemo(
-    () => serviciosRaw.filter((s: any) => s.pagado),
-    [serviciosRaw],
+    () => serviciosData.filter((s: any) => s.estado === "Pagado"),
+    [serviciosData],
   );
 
   const currentData = activeTab === "pendientes" ? pendientes : pagados;
   const totalCosto = useMemo(
     () =>
       currentData.reduce(
-        (sum: number, item: any) => sum + (item.monto || 0),
+        (sum: number, item: any) => sum + (item.saldo_pendiente || 0),
         0,
       ),
     [currentData],
@@ -61,36 +109,75 @@ export default function ServicioPagarPage() {
 
   const columns = [
     {
-      header: "NOMBRE",
+      header: "NOMBRE DEL SERVICIO",
       key: "nombre",
       align: "left" as const,
+      headerClassName:
+        "text-left px-10 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-left px-10 py-6 w-[40%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.nombre}
+        </span>
+      ),
     },
     {
-      header: "COSTO",
-      key: "monto",
-      align: "right" as const,
+      header: "SALDO PENDIENTE",
+      key: "saldo_pendiente",
+      align: "center" as const,
+      headerClassName:
+        "text-center px-4 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+      className: "text-center px-4 py-6 w-[30%]",
       render: (item: any) => (
-        <div className="text-right font-bold text-gray-600">
-          ${" "}
-          {(item.monto || 0).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}{" "}
-          USD
+        <div className="flex flex-col items-center justify-center">
+          <span className="text-sm font-black text-gray-800 tabular-nums">
+            ${" "}
+            {(item.saldo_pendiente || 0).toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+            })}
+          </span>
+          <span className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">
+            TOTAL: $
+            {item.monto?.toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+            })}
+          </span>
+        </div>
+      ),
+    },
+    {
+      header: "ESTADO / ACCIÓN",
+      key: "accion",
+      align: "right" as const,
+      headerClassName:
+        "text-right px-10 text-[10px] font-black text-white uppercase tracking-widest w-[30%]",
+      className: "text-right px-10 py-6 w-[30%]",
+      render: (item: any) => (
+        <div className="flex justify-end">
+          {item.estado === "Pagado" ? (
+            <div className="flex items-center gap-1.5 px-4 py-2 bg-green-50 text-green-600 rounded-xl text-[10px] font-black border border-green-100 uppercase">
+              <HiCheckCircle size={14} /> Liquidado
+            </div>
+          ) : (
+            <button
+              onClick={() => setSelectedItem(item)}
+              disabled={isReadOnly}
+              className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white hover:bg-blue-700 rounded-xl transition-all active:scale-95 text-[10px] font-black shadow-lg shadow-blue-200 uppercase disabled:opacity-50"
+            >
+              <HiCheck size={14} /> Gestionar
+            </button>
+          )}
         </div>
       ),
     },
   ];
 
   const renderFooter = () => (
-    <div className="flex justify-between items-center px-8 py-5 bg-[#0061FF] text-white">
-      <div className="flex flex-col">
-        <span className="text-[10px] font-black uppercase opacity-70 tracking-tighter">
-          Total {activeTab}
-        </span>
-        <span className="text-xs font-bold uppercase">Servicios por pagar</span>
-      </div>
-      <span className="text-2xl font-black">
+    <div className="flex justify-between items-center px-12 py-8 bg-[#0061FF] text-white">
+      <span className="text-sm font-black uppercase tracking-widest">
+        Total {activeTab}
+      </span>
+      <span className="text-3xl font-black">
         ${" "}
         {totalCosto.toLocaleString(undefined, {
           minimumFractionDigits: 2,
@@ -108,15 +195,15 @@ export default function ServicioPagarPage() {
           pharmacyName={selectedPharmacy?.name}
         >
           <button
-            onClick={() => setIsAdding(true)}
-            disabled={!selectedPharmacy}
+            disabled={!selectedPharmacy || isReadOnly}
+            onClick={() => setIsRegistrarModalOpen(true)}
             className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
             <RiAddLine
               className="group-hover:rotate-90 transition-transform duration-300"
               size={20}
             />
-            Agregar Servicio
+            Registrar Servicio
           </button>
         </PageHeader>
 
@@ -169,9 +256,18 @@ export default function ServicioPagarPage() {
         </div>
       </div>
 
+      {selectedItem && (
+        <AbonoModal
+          item={selectedItem}
+          isPending={isAbonando}
+          onClose={() => setSelectedItem(null)}
+          onConfirm={handleConfirmarAbono}
+        />
+      )}
+
       <RegistrarServicioPagarModal
-        isOpen={isAdding}
-        onClose={() => setIsAdding(false)}
+        isOpen={isRegistrarModalOpen}
+        onClose={() => setIsRegistrarModalOpen(false)}
       />
     </DashboardLayout>
   );

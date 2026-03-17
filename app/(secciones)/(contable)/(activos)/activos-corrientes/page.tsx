@@ -7,55 +7,71 @@ import RegistrarActivoCorrienteModal from "@/features/contable/activos/component
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine } from "react-icons/ri";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
-import { useApiQuery } from "@/hooks/useApi";
-import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
 
 export default function ActivosCorrientesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
   const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const periodoActual = `${year}_${month}`;
+  const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
   const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : null;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  const { data, isLoading } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", id_doc],
-    `/admin/reportes/${id_doc}`,
-    { enabled: !!id_doc },
+  // 2. New Unified Hook
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: movements = [], isLoading } = useMovements(
+    "Activo",
+    "Activos Corrientes",
   );
 
   const secciones = useMemo(() => {
-    const corrientes = data?.activos?.activos_corrientes;
-
     return {
-      isrl_retencion: corrientes?.isrl_retenido || [],
-      isrl_anticipo: corrientes?.isrl_anticipo || [],
-      iva_debito: corrientes?.iva_debito
-        ? [{ nombre: "IVA DEBITO", monto: corrientes.iva_debito }]
-        : [],
-      iva_credito: corrientes?.iva_credito
-        ? [{ nombre: "IVA CREDITO", monto: corrientes.iva_credito }]
-        : [],
+      isrl_retencion: (movements || [])
+        .filter((m) => m.concepto.startsWith("ISLR Retenido"))
+        .map((m) => ({ nombre: m.concepto, monto: m.monto })),
+      isrl_anticipo: (movements || [])
+        .filter((m) => m.concepto.startsWith("ISLR Anticipo"))
+        .map((m) => ({ nombre: m.concepto, monto: m.monto })),
+      iva_debito: (movements || [])
+        .filter((m) => m.concepto === "IVA Débito (Ventas)")
+        .map((m) => ({ nombre: m.concepto, monto: m.monto })),
+      iva_credito: (movements || [])
+        .filter((m) => m.concepto === "IVA Crédito (Compras)")
+        .map((m) => ({ nombre: m.concepto, monto: m.monto })),
     };
-  }, [data]);
+  }, [movements]);
 
   const moneyColumns = [
-    { header: "CONCEPTO", key: "nombre", align: "left" as const },
+    {
+      header: "CONCEPTO",
+      key: "nombre",
+      align: "left" as const,
+      headerClassName:
+        "text-left px-6 text-[10px] font-black text-white uppercase tracking-widest w-[60%]",
+      className: "text-left px-6 py-4 w-[60%]",
+      render: (item: any) => (
+        <span className="font-bold text-gray-800 text-xs uppercase">
+          {item.nombre}
+        </span>
+      ),
+    },
     {
       header: "MONTO ($)",
       key: "monto",
       align: "right" as const,
+      headerClassName:
+        "text-right px-6 text-[10px] font-black text-white uppercase tracking-widest w-[40%]",
+      className: "text-right px-6 py-4 w-[40%]",
       render: (item: any) => (
-        <div className="font-bold text-gray-700">
+        <span className="font-black text-gray-800 text-sm tabular-nums">
           ${" "}
           {Number(item.monto || item.iva_a_declarar).toLocaleString(undefined, {
             minimumFractionDigits: 2,
           })}
-        </div>
+        </span>
       ),
     },
   ];
@@ -127,15 +143,18 @@ export default function ActivosCorrientesPage() {
 
 function SeccionTabla({ title, data, columns }: any) {
   return (
-    <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-4">
-      <h3 className="text-blue-600 font-black text-xs uppercase tracking-widest flex items-center gap-2">
-        <span className="w-2 h-2 bg-blue-500 rounded-full" /> {title}
-      </h3>
+    <div className="bg-white p-2 rounded-[2rem] shadow-2xl shadow-blue-900/5 border border-gray-100 space-y-2 overflow-hidden">
+      <div className="px-6 py-4 bg-slate-50/50 border-b border-slate-100">
+        <h3 className="text-blue-600 font-black text-[10px] uppercase tracking-widest flex items-center gap-2">
+          <div className="size-2 bg-blue-500 rounded-full animate-pulse" />
+          {title}
+        </h3>
+      </div>
       <DataTable
         data={data}
         columns={columns}
         loading={false}
-        emptyTitle={`Sin registros de ${title}`}
+        emptyTitle={`Sin registros`}
       />
     </div>
   );

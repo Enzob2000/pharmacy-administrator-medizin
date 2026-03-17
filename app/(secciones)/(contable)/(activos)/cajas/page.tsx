@@ -10,11 +10,8 @@ import {
 } from "@/features/contable/activos/components/caja/types/facturas.constans";
 import { FilterGeneral } from "@/components/shared/dataTable/FilterGeneral";
 import { RegistrarFacturaModal } from "@/features/contable/activos/components/caja/components/RegistrarFacturaModal";
-import {
-  HiRefresh,
-  HiOutlineCash,
-  HiOutlineDocumentText,
-} from "react-icons/hi";
+import { HiOutlineCash, HiOutlineDocumentText } from "react-icons/hi";
+import { RiHandCoinLine, RiAddLine } from "react-icons/ri";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { FilterButton } from "@/components/shared/buttons/FilterButton";
@@ -23,9 +20,11 @@ import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery, useApiMutation } from "@/hooks/useApi";
 import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
-import { RiAddLine, RiFolderOpenLine } from "react-icons/ri";
+import { useAccountant } from "@/features/contable/hooks/useAccountant";
+import { RiFolderOpenLine } from "react-icons/ri";
 import { useQueryClient } from "@tanstack/react-query";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const TABS = [
   { id: "GENERAL", label: "Caja General" },
@@ -40,17 +39,24 @@ export default function CajaPage() {
   const queryClient = useQueryClient(); // Movido aquí para que sea accesible correctamente
 
   const [tipoCaja, setTipoCaja] = useState<string | null>(null);
-
+  const { isReadOnly } = usePermissions();
   const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
+  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  const { data, isLoading, refetch } = useApiQuery<ReporteFinanciero>(
-    ["reporte-mensual", selectedPharmacy?.id, periodoActual],
-    `/admin/reportes/${selectedPharmacy?.id}_${periodoActual}`,
-    { enabled: !!selectedPharmacy?.id },
+  const { useMovements } = useAccountant(id_doc);
+
+  const { data: generalMovements = [], isLoading: isLoadingGeneral } =
+    useMovements("Activo", "Caja General");
+  const { data: chicaMovements = [], isLoading: isLoadingChica } = useMovements(
+    "Activo",
+    "Caja Chica",
   );
+
+  const isLoading = isLoadingGeneral || isLoadingChica;
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -105,7 +111,7 @@ export default function CajaPage() {
             message:
               "El reporte financiero mensual se ha creado correctamente.",
           });
-          queryClient.invalidateQueries({ queryKey: ["reporte-mensual"] });
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
         },
         onError: (err: any) => {
           console.error(
@@ -125,24 +131,23 @@ export default function CajaPage() {
   };
 
   const currentData = useMemo(() => {
-    if (!data?.activos) return [];
-    return activeTab === "GENERAL"
-      ? data.activos.caja_general?.facturas || []
-      : data.activos.caja_chica?.registros || [];
-  }, [data, activeTab]);
+    return activeTab === "GENERAL" ? generalMovements : chicaMovements;
+  }, [generalMovements, chicaMovements, activeTab]);
 
   const totals = useMemo(() => {
     const registros = currentData;
     const sum = registros.reduce((acc: number, curr: any) => {
-      const val = activeTab === "GENERAL" ? curr.monto_total : curr.monto;
+      // Usamos monto que es el campo del esquema unificado de Accountant.md
+      const val = curr.monto || curr.monto_total || 0;
       return acc + (Number(val) || 0);
     }, 0);
 
     return { numRegistros: registros.length, montoTotal: sum };
-  }, [currentData, activeTab]);
+  }, [currentData]);
 
   const renderCajaDetail = (item: any) => {
     const isGeneral = activeTab === "GENERAL";
+    const df = item.detalles_factura;
     const fmt = (val: any) =>
       Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
 
@@ -156,14 +161,14 @@ export default function CajaPage() {
                 Datos del Documento
               </h4>
               <div className="grid grid-cols-1 gap-4">
-                <DetailItem label="Nº Factura" value={item.numero_factura} />
+                <DetailItem label="Nº Factura" value={df?.numero_factura} />
                 <DetailItem
                   label="Fecha Emisión"
-                  value={item.fecha_factura?.split("T")[0]}
+                  value={df?.fecha_factura?.split("T")[0]}
                 />
                 <DetailItem
                   label="Fecha Vencimiento"
-                  value={item.fecha_vencimiento?.split("T")[0]}
+                  value={df?.fecha_vencimiento?.split("T")[0]}
                 />
               </div>
             </div>
@@ -173,12 +178,12 @@ export default function CajaPage() {
                 Proveedor
               </h4>
               <div className="grid grid-cols-1 gap-4">
-                <DetailItem label="Empresa" value={item.nombre_empresa} />
-                <DetailItem label="RIF" value={item.rif} />
                 <DetailItem
-                  label="Retiene IVA"
-                  value={item.retiene_iva ? "Sí" : "No"}
+                  label="Empresa"
+                  value={item.concepto || df?.nombre_empresa}
                 />
+                <DetailItem label="RIF" value={df?.rif} />
+                <DetailItem label="Categoría" value={item.categoria} />
               </div>
             </div>
             <div className="space-y-4 bg-emerald-50/30 p-6 rounded-[2rem] border border-emerald-100/50">
@@ -189,21 +194,21 @@ export default function CajaPage() {
               <div className="grid grid-cols-2 gap-4">
                 <DetailItem
                   label="Monto Exento"
-                  value={`$ ${fmt(item.monto_exento)}`}
+                  value={`$ ${fmt(df?.monto_exento)}`}
                 />
                 <DetailItem
                   label="Base Imponible"
-                  value={`$ ${fmt(item.base_imponible)}`}
+                  value={`$ ${fmt(df?.base_imponible)}`}
                 />
-                <DetailItem label="IVA" value={`$ ${fmt(item.iva)}`} />
+                <DetailItem label="IVA" value={`$ ${fmt(df?.iva)}`} />
                 <DetailItem
                   label="Descuento"
-                  value={`$ ${fmt(item.descuento)}`}
+                  value={`$ ${fmt(df?.descuento)}`}
                 />
                 <div className="col-span-2 pt-4 border-t border-emerald-100">
                   <DetailItem
-                    label="MONTO TOTAL"
-                    value={`$ ${fmt(item.monto_total)}`}
+                    label="MONTO TOTAL DE LA OPERACIÓN"
+                    value={`$ ${fmt(item.monto || item.monto_total)}`}
                     highlight
                   />
                 </div>
@@ -218,10 +223,13 @@ export default function CajaPage() {
                 Información del Registro
               </h4>
               <div className="grid grid-cols-2 gap-6">
-                <DetailItem label="Fecha" value={item.fecha?.split("T")[0]} />
+                <DetailItem
+                  label="Fecha"
+                  value={item.fecha_registro?.split("T")[0]}
+                />
                 <DetailItem
                   label="Nº Factura / Control"
-                  value={item.numero_factura}
+                  value={df?.numero_factura}
                 />
               </div>
             </div>
@@ -268,10 +276,7 @@ export default function CajaPage() {
   return (
     <DashboardLayout>
       <div className="p-8 animate-in fade-in duration-500">
-        <PageHeader
-          title="Control de Cajas"
-          pharmacyName={selectedPharmacy?.name}
-        >
+        <PageHeader title="Cajas" pharmacyName={selectedPharmacy?.name}>
           <div className="flex gap-3">
             {/* <button
               onClick={handleCreateReport}
@@ -281,52 +286,53 @@ export default function CajaPage() {
               <RiFolderOpenLine size={20} />
               {isCreating ? "Abriendo..." : "Abrir Mes Contable"}
             </button> */}
-            <button
-              onClick={() => setIsAddingFactura(true)}
-              disabled={!selectedPharmacy}
-              className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
-            >
-              <RiAddLine
-                className="group-hover:rotate-90 transition-transform duration-300"
-                size={22}
-              />
-              Registrar Factura
-            </button>
+            {!isReadOnly && (
+              <button
+                onClick={() => setIsAddingFactura(true)}
+                disabled={!selectedPharmacy}
+                className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95 disabled:opacity-50"
+              >
+                <RiAddLine
+                  className="group-hover:rotate-90 transition-transform duration-300"
+                  size={22}
+                />
+                Registrar Movimiento
+              </button>
+            )}
           </div>
         </PageHeader>
 
-        {/* SUMMARY CARDS */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-5">
-            <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl">
-              <HiOutlineDocumentText size={28} />
-            </div>
-            <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                Registros
-              </p>
-              <h3 className="text-2xl font-black text-slate-800">
-                {totals.numRegistros}
-              </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <div className="bg-white p-8 rounded-[2rem] border border-emerald-100 shadow-xl shadow-emerald-500/5 group hover:border-emerald-300 transition-all duration-500 flex items-center justify-between">
+            <div className="flex items-center gap-5">
+              <div className="size-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-200 group-hover:scale-110 transition-transform">
+                <RiHandCoinLine size={32} />
+              </div>
+              <div>
+                <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest leading-none mb-1 block">
+                  Monto Total Acumulado
+                </span>
+                <p className="text-4xl font-black text-gray-800 tabular-nums">
+                  <span className="text-emerald-500 mr-2">$</span>
+                  {totals.montoTotal.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-5 md:col-span-2 relative overflow-hidden group">
-            <div className="p-4 bg-emerald-50 text-emerald-600 rounded-2xl z-10">
-              <HiOutlineCash size={28} />
+
+          <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-5 group hover:border-blue-300 transition-all">
+            <div className="size-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <HiOutlineDocumentText size={32} />
             </div>
-            <div className="z-10">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                Monto Total Acumulado
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1 block">
+                Total Registros
               </p>
-              <h3 className="text-3xl font-black text-slate-800">
-                <span className="text-emerald-500 mr-1">$</span>
-                {totals.montoTotal.toLocaleString("es-VE", {
-                  minimumFractionDigits: 2,
-                })}
+              <h3 className="text-4xl font-black text-slate-800">
+                {totals.numRegistros}
               </h3>
-            </div>
-            <div className="absolute -right-10 -bottom-10 text-slate-50 opacity-50 group-hover:scale-110 transition-transform duration-700">
-              <HiOutlineCash size={180} />
             </div>
           </div>
         </div>
@@ -369,16 +375,15 @@ export default function CajaPage() {
             emptyTitle={`Caja ${activeTab === "GENERAL" ? "General" : "Chica"} vacía`}
             emptyDescription="No hay movimientos registrados en este periodo."
             renderFooter={() => (
-              <div className="bg-[#5D7CFF] text-white px-12 py-5 flex justify-between items-center">
-                <span className="text-[11px] font-black uppercase tracking-widest">
+              <div className="bg-[#0061FF] text-white px-12 py-8 flex justify-between items-center">
+                <span className="text-sm font-black uppercase tracking-widest">
                   TOTAL {activeTab === "GENERAL" ? "GENERAL" : "CHICA"}
                 </span>
-                <span className="text-lg font-black">
+                <span className="text-3xl font-black">
                   $
                   {totals.montoTotal.toLocaleString(undefined, {
                     minimumFractionDigits: 2,
-                  })}{" "}
-                  USD
+                  })}
                 </span>
               </div>
             )}
