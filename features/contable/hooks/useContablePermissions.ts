@@ -1,13 +1,12 @@
 import { useAuthStore } from "@/store/useAuthStore";
 
-export const usePermissions = () => {
+export const useContablePermissions = () => {
   const profile = useAuthStore((state: any) => state.profile);
   const permits = profile?.permits || [];
 
-  // Role flags (Case-insensitive just in case)
-  const isSuperAdmin =
-    profile?.role === "superAdmin" || profile?.role === "SUPER_ADMIN";
-  const isAdminRole = profile?.role === "admin" || profile?.role === "ADMIN";
+  const userRole = profile?.role?.toLowerCase();
+  const isSuperAdmin = userRole === "superadmin";
+  const isAdminRole = userRole === "admin";
 
   const hasAdminPermit = permits.some(
     (p: string) => p.toLowerCase() === "admin",
@@ -33,13 +32,18 @@ export const usePermissions = () => {
   const canToggleView = canCreateInAccounting || hasGestionPermit;
 
   // Solo Admin puede gestionar usuarios
-  const canManageUsers = isSuperAdmin || isAdminRole;
+  const canManageUsers = isSuperAdmin || isAdminRole || hasAdminPermit;
 
   // Lógica de visibilidad de tabs en el Navbar
-  const showGestionTab = isSuperAdmin || isAdminRole || hasGestionPermit;
-  const showAdminTab = isSuperAdmin || isAdminRole || hasAdministrativoPermit;
+  const showGestionTab =
+    isSuperAdmin || isAdminRole || hasAdminPermit || hasGestionPermit;
+  const showAdminTab =
+    isSuperAdmin || isAdminRole || hasAdminPermit || hasAdministrativoPermit;
   const showSeniatTab =
-    isSuperAdmin || permits.some((p: string) => p.toLowerCase() === "seniat");
+    isSuperAdmin ||
+    isAdminRole ||
+    hasAdminPermit ||
+    permits.some((p: string) => p.toLowerCase() === "seniat");
 
   // El tab contable se muestra para quienes tienen el permiso contable
   const showContableTab = hasContablePermit;
