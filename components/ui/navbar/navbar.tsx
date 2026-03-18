@@ -42,6 +42,15 @@ export default function UserNavbar({
     showSeniatTab,
   } = usePermissions();
 
+  console.log("[Navbar] View State & Permissions:", {
+    view,
+    canToggleView,
+    profileRole: profile?.role,
+    profilePermits: profile?.permits,
+    showAdminTab,
+    showGestionTab,
+  });
+
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const [isPermisosOpen, setIsPermisosOpen] = useState<boolean>(false);
   const [isPharmacyOpen, setIsPharmacyOpen] = useState<boolean>(false);

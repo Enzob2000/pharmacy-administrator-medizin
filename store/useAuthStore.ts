@@ -26,7 +26,10 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       profile: null,
       isHydrated: false,
-      setProfile: (profile) => set({ profile }),
+      setProfile: (profile) => {
+        console.log("[useAuthStore] Setting profile:", profile);
+        set({ profile });
+      },
       setHydrated: (state) => set({ isHydrated: state }),
       clearAuth: () => set({ profile: null }),
     }),

@@ -44,6 +44,15 @@ export default function AuthSync() {
         JSON.stringify(storedProfile.permits) !== JSON.stringify(sessPermits);
 
       if (needsSync) {
+        console.log("[AuthSync] Profile Sync Data:", {
+          storedEmail: storedProfile?.email,
+          sessionEmail,
+          storedGroupId: storedProfile?.id_group,
+          sessionGroupId,
+          storedPermits: storedProfile?.permits,
+          sessPermits,
+          role: sessUser.role,
+        });
         console.log("[AuthSync] Sincronizando perfil y permisos detectados.");
 
         // Si el correo cambió, es un usuario distinto; limpiamos farmacias viejas

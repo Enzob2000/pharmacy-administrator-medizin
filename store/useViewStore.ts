@@ -6,7 +6,7 @@ export type ViewType = "OPERATIVA" | "ADMINISTRATIVO" | "CONTABLE" | "SENIAT";
 interface ViewState {
   view: ViewType;
   setView: (view: ViewType) => void;
-  toggleView: () => void; // Keeping it for backward compatibility if needed, but setView is preferred
+  toggleView: () => void;
   resetView: () => void;
 }
 

@@ -1,35 +1,60 @@
-"use client";
-
 import { useAuthStore } from "@/store/useAuthStore";
-import { useViewStore } from "@/store/useViewStore";
 
-export function useContablePermissions() {
-  const profile = useAuthStore((s) => s.profile);
-  const { view } = useViewStore();
+export const usePermissions = () => {
+  const profile = useAuthStore((state: any) => state.profile);
+  const permits = profile?.permits || [];
 
-  // Si no hay perfil, asumimos sin permisos (o solo lectura por seguridad)
-  if (!profile) return { canManage: false, isReadOnly: true };
+  // Role flags (Case-insensitive just in case)
+  const isSuperAdmin =
+    profile?.role === "superAdmin" || profile?.role === "SUPER_ADMIN";
+  const isAdminRole = profile?.role === "admin" || profile?.role === "ADMIN";
 
-  // Los permisos suelen venir como strings en un array.
-  // El usuario menciona "permit contable".
-  const permits = profile.permits || [];
+  const hasAdminPermit = permits.some(
+    (p: string) => p.toLowerCase() === "admin",
+  );
+  const hasAdministrativoPermit = permits.some(
+    (p: string) => p.toLowerCase() === "administrativo",
+  );
+  const hasContablePermit = permits.some(
+    (p: string) => p.toLowerCase() === "contable",
+  );
+  const hasGestionPermit = permits.some(
+    (p: string) => p.toLowerCase() === "gestion",
+  );
 
-  // Si el usuario tiene permit "contable" pero NO tiene "admin" o "operativa", es solo lectura.
-  // O más simplemente, definimos quién puede gestionar:
-  const isSuperAdmin = profile.role === "SUPER_ADMIN";
-  const hasAdminPermit =
-    permits.includes("admin") || permits.includes("gerente");
-  const hasContablePermit = permits.includes("contable");
+  // El usuario puede CREAR si es Admin o Administrativo
+  const canCreateInAccounting =
+    isSuperAdmin || isAdminRole || hasAdminPermit || hasAdministrativoPermit;
 
-  // El usuario dice: "si el usuario es de permit contable... es solo vista"
-  // Interpretamos que si tiene "contable" pero no permisos administrativos superiores, es solo lectura.
-  const canManage = isSuperAdmin || hasAdminPermit;
-  const isReadOnly = hasContablePermit && !canManage;
+  // El usuario es SOLO LECTURA si tiene permit contable y NO tiene permisos de creación
+  const isReadOnly = hasContablePermit && !canCreateInAccounting;
+
+  // Solo Admin y Administrativo pueden cambiar de vista
+  const canToggleView = canCreateInAccounting || hasGestionPermit;
+
+  // Solo Admin puede gestionar usuarios
+  const canManageUsers = isSuperAdmin || isAdminRole;
+
+  // Lógica de visibilidad de tabs en el Navbar
+  const showGestionTab = isSuperAdmin || isAdminRole || hasGestionPermit;
+  const showAdminTab = isSuperAdmin || isAdminRole || hasAdministrativoPermit;
+  const showSeniatTab =
+    isSuperAdmin || permits.some((p: string) => p.toLowerCase() === "seniat");
+
+  // El tab contable se muestra para quienes tienen el permiso contable
+  const showContableTab = hasContablePermit;
 
   return {
-    canManage: isSuperAdmin || hasAdminPermit,
-    isReadOnly,
     permits,
-    role: profile.role,
+    isSuperAdmin,
+    isAdmin: isAdminRole || hasAdminPermit,
+    isReadOnly,
+    canCreateInAccounting,
+    canToggleView,
+    canManageUsers,
+    showGestionTab,
+    showAdminTab,
+    showContableTab,
+    showSeniatTab,
   };
-}
+};
