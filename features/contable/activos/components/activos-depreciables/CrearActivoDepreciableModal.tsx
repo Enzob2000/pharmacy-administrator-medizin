@@ -41,7 +41,12 @@ export default function RegistrarActivoDepreciableModal({
   const { mutate, isPending } = useApiMutation("post", "");
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id) return;
+    // 1. Validación de Farmacia seleccionada
+    if (!selectedPharmacy?.id) {
+      console.error("Error: No hay farmacia seleccionada");
+      return;
+    }
+
     if (!formData.nombre || !formData.costo || !formData.vidaUtil) {
       alert("Por favor rellena todos los campos");
       return;
@@ -49,25 +54,35 @@ export default function RegistrarActivoDepreciableModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedPharmacy.id.includes(":")
+      ? selectedPharmacy.id.split(":")[1]
+      : selectedPharmacy.id;
+
     const id_doc = `${cleanId}_${periodo}`;
+
+    const payload = {
+      tipo_cuenta: "Activo",
+      categoria: "Activos Fijos - Depreciables",
+      concepto: formData.nombre.toUpperCase(),
+      monto: parseFloat(formData.costo),
+      estado: "Pagado",
+      saldo_pendiente: parseFloat(formData.vidaUtil),
+      // detalles_factura: {
+      //   monto_exento: parseInt(formData.vidaUtil),
+      // },
+    };
+
+    // console.log("Generando id_doc:", id_doc);
+    // console.log("Enviando Payload:", payload);
 
     mutate(
       {
         url: `/admin/reportes/${id_doc}/movimientos`,
-        body: {
-          tipo_cuenta: "Activo",
-          categoria: "Activos Fijos - Depreciables",
-          concepto: formData.nombre.toUpperCase(),
-          monto: parseFloat(formData.costo),
-          estado: "Pagado",
-          detalles_factura: {
-            monto_exento: parseInt(formData.vidaUtil), // Usamos monto_exento para la depreciación/vida útil
-          },
-        },
+        body: payload,
       },
       {
         onSuccess: () => {
+          console.log("Petición exitosa");
           queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setNotification({
             show: true,
@@ -79,6 +94,7 @@ export default function RegistrarActivoDepreciableModal({
           setFormData({ nombre: "", costo: "", vidaUtil: "" });
         },
         onError: (err: any) => {
+          console.error("Error en la petición:", err);
           setNotification({
             show: true,
             type: "error",

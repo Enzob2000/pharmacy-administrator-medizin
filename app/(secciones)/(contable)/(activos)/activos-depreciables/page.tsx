@@ -30,13 +30,22 @@ export default function ActivosDepreciablesPage() {
 
   // Mapeo de datos
   const depreciables = useMemo(() => {
-    return (movements || []).map((m) => ({
-      ...m,
-      id: m.id?.key?.String || m.fecha_registro,
-      nombre: m.concepto,
-      costo: m.monto,
-      depreciacion_anual: m.detalles_factura?.monto_exento || 0,
-    }));
+    return (movements || []).map((m) => {
+      const costo = Number(m.monto) || 0;
+      // Usamos saldo_pendiente que es donde guardas los años de vida útil
+      const vidaUtil = Number(m.saldo_pendiente) || 0;
+
+      // Calculamos la depreciación anual (evitando dividir por cero)
+      const depreciacionCalculada = vidaUtil > 0 ? costo / vidaUtil : 0;
+
+      return {
+        ...m,
+        id: m.id?.key?.String || m.fecha_registro,
+        nombre: m.concepto,
+        costo: costo,
+        depreciacion_anual: depreciacionCalculada,
+      };
+    });
   }, [movements]);
 
   const columns = [
