@@ -1,4 +1,4 @@
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 
 export default function ConfiguracionPage() {
   return (

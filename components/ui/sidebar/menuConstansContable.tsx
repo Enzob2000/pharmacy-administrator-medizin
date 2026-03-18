@@ -25,7 +25,7 @@ export const MENU_ITEMS_CONTABLE: MenuItem[] = [
     href: "/activos",
     children: [
       { name: "Cajas", href: "/cajas" },
-      { name: "Cuentas por pagar", href: "/cuentas" },
+      { name: "Cuentas por cobrar", href: "/cuentas" },
       { name: "Bancos", href: "/bancos" },
       { name: "Activos intangibles", href: "/activos-intangibles" },
       { name: "Gastos Constitución", href: "/constitucion" },

@@ -2,7 +2,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "@/components/ui/sidebar/sidebar";
-import UserNavbar from "@/components/ui/navbar/navbar";
+import UserNavbar from "@/components/ui/navbar";
 import { useSession } from "next-auth/react";
 import { MENU_ITEMS } from "@/components/ui/sidebar/menuConstants";
 import { usePageTitle } from "@/hooks/usePageTitle";

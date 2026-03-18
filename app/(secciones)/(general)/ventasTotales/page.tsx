@@ -1,7 +1,7 @@
 "use client";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import {
   COLUMNS,
   FILTER_CONFIG,

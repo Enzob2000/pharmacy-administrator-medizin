@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import { columnsReservas } from "@/features/contable/patrimonio/types/patrimonio.constans";
 import { RegistrarReservaModal } from "@/features/contable/patrimonio/components/RegistrarReservaModal";
 import { HiOutlinePlusCircle } from "react-icons/hi";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useApiQuery, useApiMutation } from "@/hooks/useApi";

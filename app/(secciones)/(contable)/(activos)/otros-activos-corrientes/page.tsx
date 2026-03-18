@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import RegistrarCuentaPorCobrarModal from "@/features/contable/activos/components/cuentas-por-pagar/RegistrarCuentaPorPagar";

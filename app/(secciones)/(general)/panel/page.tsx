@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import { StatCard } from "@/components/shared/statsCards/statCard";
 import {
   HiOutlineTrendingUp,

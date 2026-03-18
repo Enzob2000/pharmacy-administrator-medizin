@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DataTable } from "@/components/shared/dataTable/dataTable";

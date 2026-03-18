@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarSimpleGastoModal from "@/features/contable/gastos/components/generic/RegistrarSimpleGastoModal";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";

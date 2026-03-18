@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { getUsuariosColumns } from "@/features/general/usuarios/types/usuarios.constants";
 import { CrearUsuarioModal } from "@/features/general/usuarios/components/CrearUsuarioModal";

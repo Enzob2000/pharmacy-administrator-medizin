@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarSueldoModal from "@/features/contable/pasivos/components/sueldos/CrearSueldoModal";
 import { AbonoModal } from "@/features/contable/shared/components/AbonoModal";

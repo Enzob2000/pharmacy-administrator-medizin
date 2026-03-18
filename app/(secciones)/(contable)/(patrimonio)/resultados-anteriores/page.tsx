@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
-import DashboardLayout from "@/components/ui/layout/layout";
+import DashboardLayout from "@/components/ui/layout";
 import { columnsResultados } from "@/features/contable/patrimonio/types/patrimonio.constans";
 import { RegistrarResultadoModal } from "@/features/contable/patrimonio/components/RegistrarResultadoModal";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
