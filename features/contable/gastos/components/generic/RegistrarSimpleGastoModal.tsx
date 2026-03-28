@@ -6,7 +6,7 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 
 interface RegistrarSimpleGastoModalProps {
   isOpen: boolean;
@@ -24,7 +24,7 @@ export default function RegistrarSimpleGastoModal({
   apiEndpoint,
 }: RegistrarSimpleGastoModalProps) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -46,7 +46,7 @@ export default function RegistrarSimpleGastoModal({
   const { mutate, isPending } = useApiMutation("post", "" as any);
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id) {
+    if (!selectedNegocio?.id) {
       alert("Por favor seleccione una farmacia");
       return;
     }
@@ -58,7 +58,7 @@ export default function RegistrarSimpleGastoModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     // Construcción de la URL unificada
@@ -119,7 +119,7 @@ export default function RegistrarSimpleGastoModal({
               Farmacia:{" "}
             </span>
             <span className="font-semibold text-gray-700">
-              {selectedPharmacy?.name}
+              {selectedNegocio?.name}
             </span>
           </div>
 

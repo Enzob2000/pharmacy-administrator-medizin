@@ -6,7 +6,7 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 
 interface RegistrarFinancieroModalProps {
   isOpen: boolean;
@@ -20,7 +20,7 @@ export function RegistrarFinancieroModal({
   type,
 }: RegistrarFinancieroModalProps) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const isIngreso = type === "ingreso";
   const title = isIngreso ? "Registrar Otro Ingreso" : "Registrar Descuento";
@@ -51,7 +51,7 @@ export function RegistrarFinancieroModal({
   const { mutate, isPending } = useApiMutation("post", "");
 
   const handleRegister = () => {
-    if (!selectedPharmacy?.id) return;
+    if (!selectedNegocio?.id) return;
 
     if (!formData.nombre || !formData.monto) {
       alert("Por favor rellena todos los campos");
@@ -60,7 +60,7 @@ export function RegistrarFinancieroModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
@@ -121,7 +121,7 @@ export function RegistrarFinancieroModal({
               Farmacia Destino:
             </p>
             <p className="text-sm font-semibold">
-              {selectedPharmacy?.name || "No seleccionada"}
+              {selectedNegocio?.name || "No seleccionada"}
             </p>
           </div>
 

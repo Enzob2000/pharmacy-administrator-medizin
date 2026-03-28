@@ -1,31 +1,44 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { RiEdit2Line, RiDownloadLine, RiAddLine } from "react-icons/ri";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import RegistrarCuentaPorPagarModal from "@/features/contable/activos/components/cuentas-por-pagar/RegistrarCuentaPorPagar";
 import { AbonoModal } from "@/features/contable/shared/components/AbonoModal";
 import { useContablePermissions } from "@/features/contable/hooks/useContablePermissions";
 import { RiMoneyDollarCircleLine } from "react-icons/ri";
+import { HiOutlineClock, HiCheckCircle } from "react-icons/hi";
+import { CgSpinnerTwo } from "react-icons/cg";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 
 export default function CuentasPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<"pendientes" | "pagados">(
+    "pendientes",
+  );
+  const [isSwitching, setIsSwitching] = useState(false);
   const [notification, setNotification] = useState<any>({ show: false });
 
   const { isReadOnly } = useContablePermissions();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const date = new Date();
   const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodo}` : "";
+
+  // Efecto de transición para tabs
+  useEffect(() => {
+    setIsSwitching(true);
+    const timer = setTimeout(() => setIsSwitching(false), 300);
+    return () => clearTimeout(timer);
+  }, [activeTab]);
 
   // 2. New Unified Hook
   const { useMovements, useAbonar } = useAccountant(id_doc);
@@ -36,24 +49,40 @@ export default function CuentasPage() {
     "Cuentas por Cobrar",
   );
 
-  // 3. Selectores de datos filtrando por concepto
+  // 3. Selectores de datos filtrando por concepto y estado
+  const pendientesCount = (movements || []).filter(
+    (m) => m.estado === "Pendiente" || !m.estado,
+  ).length;
+  const pagadosCount = (movements || []).filter(
+    (m) => m.estado === "Pagado",
+  ).length;
+
+  const currentMovements = useMemo(() => {
+    return (movements || []).filter((m) => {
+      const isPendiente = m.estado === "Pendiente" || !m.estado;
+      return activeTab === "pendientes" ? isPendiente : m.estado === "Pagado";
+    });
+  }, [movements, activeTab]);
+
   const cuentasClientes = useMemo(() => {
-    return (movements || [])
+    return currentMovements
       .filter((m) => m.concepto.startsWith("Clientes"))
       .map((m) => ({
         ...m,
+        estado: m.estado || "Pendiente",
         nombre: m.concepto.split(" - ")[1] || m.concepto,
       }));
-  }, [movements]);
+  }, [currentMovements]);
 
   const cuentasEmpleados = useMemo(() => {
-    return (movements || [])
+    return currentMovements
       .filter((m) => m.concepto.startsWith("Empleados"))
       .map((m) => ({
         ...m,
+        estado: m.estado || "Pendiente",
         nombre: m.concepto.split(" - ")[1] || m.concepto,
       }));
-  }, [movements]);
+  }, [currentMovements]);
 
   // Helper para calcular totales
   const calcTotal = (items: any[]) =>
@@ -102,12 +131,11 @@ export default function CuentasPage() {
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
         <PageHeader
           title="Cuentas por Cobrar"
-          pharmacyName={selectedPharmacy?.name}
+          negocioName={selectedNegocio?.name}
         >
           <button
             onClick={() => setIsModalOpen(true)}
-            disabled={!selectedPharmacy}
-            className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
+            className="bg-[#0061FF] hover:bg-blue-700 text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95 transition-all"
           >
             <RiAddLine
               className="group-hover:rotate-90 transition-transform duration-300"
@@ -117,14 +145,52 @@ export default function CuentasPage() {
           </button>
         </PageHeader>
 
+        {/* NAVEGACIÓN DE TABS */}
+        <div className="flex items-center justify-between mb-6 border-b border-gray-100 mt-6 max-w-5xl">
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide whitespace-nowrap -mb-px">
+            <button
+              onClick={() => setActiveTab("pendientes")}
+              className={`pb-4 px-6 text-sm font-bold transition-all flex items-center gap-2 flex-shrink-0 ${
+                activeTab === "pendientes"
+                  ? "text-blue-600 border-b-4 border-blue-600"
+                  : "text-gray-400 hover:text-gray-600"
+              }`}
+            >
+              <HiOutlineClock size={20} /> Por Cobrar
+              <span className="ml-1 px-2 py-0.5 bg-blue-50 text-[10px] rounded-md">
+                {pendientesCount}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab("pagados")}
+              className={`pb-4 px-6 text-sm font-bold transition-all flex items-center gap-2 flex-shrink-0 ${
+                activeTab === "pagados"
+                  ? "text-blue-600 border-b-4 border-blue-600"
+                  : "text-gray-400 hover:text-gray-600"
+              }`}
+            >
+              <HiCheckCircle size={20} /> Cobradas
+              <span className="ml-1 px-2 py-0.5 bg-gray-50 text-[10px] rounded-md">
+                {pagadosCount}
+              </span>
+            </button>
+          </div>
+          {(isSwitching || isLoading) && (
+            <div className="pb-4 pr-4 flex-shrink-0">
+              <CgSpinnerTwo className="animate-spin text-blue-600" size={24} />
+            </div>
+          )}
+        </div>
+
         {isLoading ? (
           <div className="animate-pulse space-y-8">
             <div className="h-40 bg-gray-100 rounded-2xl" />
             <div className="h-40 bg-gray-100 rounded-2xl" />
           </div>
         ) : (
-          /* APLICADA SEPARACIÓN GAP-12 AQUÍ */
-          <div className="flex flex-col gap-12 max-w-5xl">
+          <div
+            className={`flex flex-col gap-12 max-w-5xl ${isSwitching ? "opacity-30" : "opacity-100"} transition-opacity duration-300`}
+          >
             <AccountsTable
               title="Por Clientes"
               data={cuentasClientes}
@@ -139,11 +205,6 @@ export default function CuentasPage() {
               onManageItem={setSelectedItem}
               isReadOnly={isReadOnly}
             />
-            {/* <AccountsTable
-              title="Otros"
-              data={cuentasOtros}
-              total={`${calcTotal(cuentasOtros)} USD`}
-            /> */}
           </div>
         )}
       </div>
@@ -225,18 +286,26 @@ function AccountsTable({
       className: "text-right px-10 py-6 w-[20%]",
       render: (item: any) => (
         <div className="flex justify-end gap-2">
-          {!isReadOnly && (
-            <button
-              onClick={() => onManageItem?.(item)}
-              title="Gestionar Abono"
-              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all active:scale-95"
-            >
-              <RiMoneyDollarCircleLine size={20} />
-            </button>
+          {item.estado === "Pagado" ? (
+            <div className="flex items-center gap-1.5 px-4 py-2 bg-green-50 text-green-600 rounded-xl text-[10px] font-black border border-green-100 uppercase">
+              <HiCheckCircle size={14} /> Liquidada
+            </div>
+          ) : (
+            <>
+              {!isReadOnly && (
+                <button
+                  onClick={() => onManageItem?.(item)}
+                  title="Gestionar Abono"
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-xl transition-all active:scale-95 text-[10px] font-black shadow-lg shadow-blue-200 uppercase"
+                >
+                  <RiMoneyDollarCircleLine size={16} /> Gestionar
+                </button>
+              )}
+              <button className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-all active:scale-95 cursor-not-allowed opacity-50">
+                <RiEdit2Line size={20} />
+              </button>
+            </>
           )}
-          <button className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-all active:scale-95 cursor-not-allowed opacity-50">
-            <RiEdit2Line size={20} />
-          </button>
         </div>
       ),
     },

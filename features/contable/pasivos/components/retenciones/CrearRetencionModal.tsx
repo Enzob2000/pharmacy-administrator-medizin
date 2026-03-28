@@ -6,7 +6,7 @@ import { FormInput, FormSelect } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 
 const TIPOS = [
   { value: "retencion-ivss", label: "IVSS" },
@@ -23,7 +23,7 @@ export default function RegistrarRetencionModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -47,13 +47,13 @@ export default function RegistrarRetencionModal({
   const { mutate, isPending } = useApiMutation("post", "" as any);
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id) return alert("Seleccione farmacia");
+    if (!selectedNegocio?.id) return alert("Seleccione farmacia");
     if (!formData.nombre) return alert("Ingrese el nombre de la retención");
     if (!formData.monto) return alert("Ingrese el monto");
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     // Determinamos el tipo: si es "Otro", usamos customTipo

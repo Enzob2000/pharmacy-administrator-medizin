@@ -6,7 +6,7 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 
 export default function RegistrarActivoDepreciableModal({
   isOpen,
@@ -16,7 +16,7 @@ export default function RegistrarActivoDepreciableModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -42,7 +42,7 @@ export default function RegistrarActivoDepreciableModal({
 
   const handleContinue = () => {
     // 1. Validación de Farmacia seleccionada
-    if (!selectedPharmacy?.id) {
+    if (!selectedNegocio?.id) {
       console.error("Error: No hay farmacia seleccionada");
       return;
     }
@@ -54,9 +54,9 @@ export default function RegistrarActivoDepreciableModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.includes(":")
-      ? selectedPharmacy.id.split(":")[1]
-      : selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.includes(":")
+      ? selectedNegocio.id.split(":")[1]
+      : selectedNegocio.id;
 
     const id_doc = `${cleanId}_${periodo}`;
 
@@ -126,7 +126,7 @@ export default function RegistrarActivoDepreciableModal({
             <p className="text-[10px] text-blue-500 font-bold uppercase">
               Registrando en:
             </p>
-            <p className="text-sm font-semibold">{selectedPharmacy?.name}</p>
+            <p className="text-sm font-semibold">{selectedNegocio?.name}</p>
           </div>
 
           <div className="flex flex-col gap-5">

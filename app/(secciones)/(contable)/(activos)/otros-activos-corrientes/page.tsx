@@ -5,18 +5,18 @@ import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import RegistrarCuentaPorCobrarModal from "@/features/contable/activos/components/cuentas-por-pagar/RegistrarCuentaPorPagar";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine } from "react-icons/ri";
 
 export default function OtrosActivosCorrientesPage() {
   const [isAdding, setIsAdding] = useState(false);
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
   // 2. New Unified Hook
@@ -79,11 +79,11 @@ export default function OtrosActivosCorrientesPage() {
       <div className="flex-1 p-8 md:p-12 overflow-y-auto animate-in fade-in duration-500">
         <PageHeader
           title="Otros Activos Corrientes"
-          pharmacyName={selectedPharmacy?.name}
+          negocioName={selectedNegocio?.name}
         >
           <button
             onClick={() => setIsAdding(true)}
-            disabled={!selectedPharmacy}
+            disabled={!selectedNegocio}
             className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
           >
             <RiAddLine

@@ -5,7 +5,7 @@ import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout";
 import { columnsResultados } from "@/features/contable/patrimonio/types/patrimonio.constans";
 import { RegistrarResultadoModal } from "@/features/contable/patrimonio/components/RegistrarResultadoModal";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
@@ -14,7 +14,7 @@ import { RiAddLine } from "react-icons/ri";
 
 export default function ResultadosAnterioresPage() {
   const [isAdding, setIsAdding] = useState(false);
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   // 1. Generar periodo y ID del documento (ID_YYYY_MM)
   const date = new Date();
@@ -22,7 +22,7 @@ export default function ResultadosAnterioresPage() {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const periodoActual = `${year}_${month}`;
 
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
   // 2. New Unified Hook
@@ -41,10 +41,10 @@ export default function ResultadosAnterioresPage() {
   return (
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-700">
-        <PageHeader title="Reserva Legal" pharmacyName={selectedPharmacy?.name}>
+        <PageHeader title="Reserva Legal" negocioName={selectedNegocio?.name}>
           <button
             onClick={() => setIsAdding(true)}
-            disabled={!selectedPharmacy}
+            disabled={!selectedNegocio}
             className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
             <RiAddLine

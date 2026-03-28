@@ -6,7 +6,9 @@ import { FormInput, FormSelect } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { NegocioIndicator } from "@/components/shared/indicators/SelectorIndicator";
+import { useNegocioStore } from "@/store/useNegocioStore";
+import { FormatUtils } from "@/lib/utils/format-utils";
 import { ulid } from "ulid";
 
 const TIPOS_GASTOS = [
@@ -22,7 +24,7 @@ export default function RegistrarGastoAdministrativoModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -46,20 +48,40 @@ export default function RegistrarGastoAdministrativoModal({
   const { mutate, isPending } = useApiMutation("post", "" as any);
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id) {
-      alert("Por favor seleccione una farmacia");
+    if (!selectedNegocio?.id) {
+      setNotification({
+        show: true,
+        type: "error",
+        title: "Farmacia no seleccionada",
+        message: "Por favor seleccione una farmacia para continuar.",
+      });
       return;
     }
 
-    if (!formData.nombre || !formData.monto || !formData.tipo) {
-      alert("Por favor rellena todos los campos");
+    if (!formData.nombre || !formData.tipo) {
+      setNotification({
+        show: true,
+        type: "error",
+        title: "Campos incompletos",
+        message: "Por favor rellena el nombre y tipo de gasto.",
+      });
+      return;
+    }
+
+    if (!FormatUtils.validateAmount(formData.monto, true)) {
+      setNotification({
+        show: true,
+        type: "error",
+        title: "Monto inválido",
+        message: "El monto debe ser mayor o igual a 1.",
+      });
       return;
     }
 
     // 1. Construir ID Documento (Farmacia_YYYY_MM)
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     const endpoint = `/admin/reportes/${id_doc}/movimientos`;
@@ -115,14 +137,7 @@ export default function RegistrarGastoAdministrativoModal({
         isSubmitting={isPending}
       >
         <div className="space-y-6">
-          <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
-            <p className="text-[10px] text-blue-500 font-bold uppercase tracking-widest">
-              Farmacia Actual:
-            </p>
-            <p className="text-sm font-semibold text-gray-700">
-              {selectedPharmacy?.name}
-            </p>
-          </div>
+          <NegocioIndicator name={selectedNegocio?.name} />
 
           <div className="flex flex-col gap-5">
             <FormSelect

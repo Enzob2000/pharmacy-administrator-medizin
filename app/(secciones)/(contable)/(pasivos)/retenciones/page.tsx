@@ -6,13 +6,9 @@ import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarRetencionModal from "@/features/contable/pasivos/components/retenciones/CrearRetencionModal";
 import { AbonoModal } from "@/features/contable/shared/components/AbonoModal";
 import { useContablePermissions } from "@/features/contable/hooks/useContablePermissions";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  RiAddLine,
-  RiSearchLine,
-  RiMoneyDollarCircleLine,
-} from "react-icons/ri";
+import { RiAddLine, RiMoneyDollarCircleLine } from "react-icons/ri";
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 
@@ -21,22 +17,23 @@ export default function RetencionesPage() {
   const [isAdding, setIsAdding] = useState(false);
 
   const { isReadOnly } = useContablePermissions();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
   const queryClient = useQueryClient();
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
   // 2. New Unified Hook
   const { useMovements, useAbonar } = useAccountant(id_doc);
 
-  const { data: movements = [], isLoading } = useMovements(
-    "Pasivo",
-    "Retenciones",
-  );
+  const { data: allMovements = [], isLoading } = useMovements("Pasivo");
+
+  const movements = useMemo(() => {
+    return allMovements.filter((m: any) => m.categoria === "Retenciones");
+  }, [allMovements]);
 
   const { mutate: abonar, isPending: isAbonando } = useAbonar();
 
@@ -111,7 +108,7 @@ export default function RetencionesPage() {
               maximumFractionDigits: 2,
             })}
           </div>
-          {!isReadOnly && (
+          {/* {!isReadOnly && (
             <button
               onClick={() => setSelectedItem(item)}
               className="text-blue-500 hover:text-blue-700 transition-colors"
@@ -119,7 +116,7 @@ export default function RetencionesPage() {
             >
               <RiMoneyDollarCircleLine size={20} />
             </button>
-          )}
+          )} */}
         </div>
       ),
     },
@@ -146,20 +143,17 @@ export default function RetencionesPage() {
   return (
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
-        <PageHeader title="Retenciones" pharmacyName={selectedPharmacy?.name}>
-          {!isReadOnly && (
-            <button
-              onClick={() => setIsAdding(true)}
-              disabled={!selectedPharmacy || isReadOnly}
-              className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
-            >
-              <RiAddLine
-                className="group-hover:rotate-90 transition-transform duration-300"
-                size={20}
-              />
-              Registrar
-            </button>
-          )}
+        <PageHeader title="Retenciones" negocioName={selectedNegocio?.name}>
+          <button
+            onClick={() => setIsAdding(true)}
+            className="group bg-[#0061FF] hover:bg-blue-700 text-white rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95"
+          >
+            <RiAddLine
+              className="group-hover:rotate-90 transition-transform duration-300"
+              size={20}
+            />
+            Registrar
+          </button>
         </PageHeader>
 
         <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
@@ -182,6 +176,11 @@ export default function RetencionesPage() {
           onConfirm={handleConfirmarAbono}
         />
       )}
+
+      <RegistrarRetencionModal
+        isOpen={isAdding}
+        onClose={() => setIsAdding(false)}
+      />
     </DashboardLayout>
   );
 }

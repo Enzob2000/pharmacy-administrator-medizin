@@ -6,7 +6,7 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 
 interface RegistrarReservaModalProps {
   isOpen: boolean;
@@ -18,7 +18,7 @@ export function RegistrarReservaModal({
   onClose,
 }: RegistrarReservaModalProps) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [formData, setFormData] = useState({
     nombre: "",
@@ -35,7 +35,7 @@ export function RegistrarReservaModal({
   const { mutate, isPending } = useApiMutation("post", "");
 
   const handleFinish = () => {
-    if (!selectedPharmacy?.id || !formData.nombre || !formData.monto) {
+    if (!selectedNegocio?.id || !formData.nombre || !formData.monto) {
       setNotification({
         show: true,
         type: "error",
@@ -47,7 +47,7 @@ export function RegistrarReservaModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
@@ -100,10 +100,10 @@ export function RegistrarReservaModal({
         <div className="space-y-6">
           <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
             <p className="text-[10px] text-blue-500 font-bold uppercase tracking-widest">
-              Farmacia Actual:
+              Negocio Actual:
             </p>
             <p className="text-sm font-semibold text-gray-700">
-              {selectedPharmacy?.name}
+              {selectedNegocio?.name}
             </p>
           </div>
 

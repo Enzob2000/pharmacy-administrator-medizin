@@ -16,11 +16,12 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { FilterButton } from "@/components/shared/buttons/FilterButton";
 import { ActionButton } from "@/components/shared/buttons/ActionButton";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiQuery, useApiMutation } from "@/hooks/useApi";
 import { ReporteFinanciero } from "@/features/contable/types/activos.constans";
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
+import { getReportId } from "@/features/contable/utils/reportUtils";
 import { RiFolderOpenLine } from "react-icons/ri";
 import { useQueryClient } from "@tanstack/react-query";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
@@ -40,12 +41,9 @@ export default function CajaPage() {
 
   const [tipoCaja, setTipoCaja] = useState<string | null>(null);
   const { isReadOnly } = usePermissions();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
-  const date = new Date();
-  const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
+  const id_doc = getReportId(selectedNegocio?.id);
 
   const { useMovements } = useAccountant(id_doc);
 
@@ -76,7 +74,7 @@ export default function CajaPage() {
   );
 
   const handleCreateReport = () => {
-    if (!selectedPharmacy) {
+    if (!selectedNegocio) {
       alert("Por favor, seleccione una farmacia primero");
       return;
     }
@@ -89,12 +87,10 @@ export default function CajaPage() {
     ).toISOString();
 
     const payload = {
-      id_farmacia: selectedPharmacy.id,
-      nombre_empresa: selectedPharmacy.name,
+      id_farmacia: selectedNegocio.id,
+      nombre_empresa: selectedNegocio.name,
       periodo: isoDate,
     };
-
-    // // console.log(">>> ENVIANDO PAYLOAD:", payload);
 
     createReport(
       {
@@ -276,11 +272,11 @@ export default function CajaPage() {
   return (
     <DashboardLayout>
       <div className="p-8 animate-in fade-in duration-500">
-        <PageHeader title="Cajas" pharmacyName={selectedPharmacy?.name}>
+        <PageHeader title="Cajas" negocioName={selectedNegocio?.name}>
           <div className="flex gap-3">
             {/* <button
               onClick={handleCreateReport}
-              disabled={!selectedPharmacy || isCreating}
+              disabled={!selectedNegocio || isCreating}
               className="bg-white text-blue-600 border-2 border-blue-100 hover:bg-blue-50 rounded-2xl px-6 py-4 font-bold text-sm flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50"
             >
               <RiFolderOpenLine size={20} />
@@ -289,7 +285,7 @@ export default function CajaPage() {
             {!isReadOnly && (
               <button
                 onClick={() => setIsAddingFactura(true)}
-                disabled={!selectedPharmacy}
+                disabled={!selectedNegocio}
                 className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95 disabled:opacity-50"
               >
                 <RiAddLine

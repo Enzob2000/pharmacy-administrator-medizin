@@ -6,33 +6,10 @@ import { FormInput, FormSelect } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
+import { FormatUtils } from "@/lib/utils/format-utils";
+import { NegocioIndicator } from "@/components/shared/indicators/SelectorIndicator";
 
-const VENEZUELAN_BANKS = [
-  { label: "BANCO DE VENEZUELA", value: "0102" },
-  { label: "VENEZOLANO DE CRÉDITO", value: "0104" },
-  { label: "BANCO MERCANTIL", value: "0105" },
-  { label: "BANCO PROVINCIAL", value: "0108" },
-  { label: "BANCO EXTERIOR", value: "0114" },
-  { label: "BANCO OCCIDENTAL DE DESCUENTO (BOD)", value: "0116" },
-  { label: "BANCO CARONÍ", value: "0128" },
-  { label: "BANESCO", value: "0134" },
-  { label: "BANCO PLAZA", value: "0138" },
-  { label: "BANCO FONDO COMÚN (BFC)", value: "0151" },
-  { label: "100% BANCO", value: "0156" },
-  { label: "BANCO DEL SUR", value: "0157" },
-  { label: "BANCO DEL TESORO", value: "0163" },
-  { label: "BANCO AGRÍCOLA DE VENEZUELA", value: "0166" },
-  { label: "BANCRECER", value: "0168" },
-  { label: "MIBANCO", value: "0169" },
-  { label: "BANCO ACTIVO", value: "0171" },
-  { label: "BANCAMIGA", value: "0172" },
-  { label: "BANPLUS", value: "0174" },
-  { label: "BANCO BICENTENARIO DEL PUEBLO", value: "0175" },
-  { label: "BANCARIBE", value: "0114" },
-  { label: "BNC (BANCO NACIONAL DE CRÉDITO)", value: "0191" },
-  { label: "R4 BANCO MICFRONINANCIERO", value: "0169" },
-];
 export function RegistrarBancoModal({
   isOpen,
   onClose,
@@ -41,7 +18,7 @@ export function RegistrarBancoModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -67,12 +44,11 @@ export function RegistrarBancoModal({
   const handleContinue = () => {
     const missingFields = [];
 
-    if (!selectedPharmacy?.id) missingFields.push("Farmacia");
+    if (!selectedNegocio?.id) missingFields.push("Farmacia");
 
-    // Validación RIF
-    const rifVal = parseInt(formData.rifNumero);
-    if (isNaN(rifVal) || rifVal < 10000000 || rifVal > 999999999) {
-      missingFields.push("RIF (rango 10M - 999M)");
+    // Validación RIF usando FormatUtils
+    if (!FormatUtils.validateRIF(formData.rifNumero)) {
+      missingFields.push("RIF (rango 1M - 999M)");
     }
     if (!formData.rifSufijo) missingFields.push("Dígito RIF");
 
@@ -94,12 +70,10 @@ export function RegistrarBancoModal({
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
     const cleanId =
-      selectedPharmacy?.id.split(":")[1] || selectedPharmacy?.id || "";
+      selectedNegocio?.id.split(":")[1] || selectedNegocio?.id || "";
     const id_doc = `${cleanId}_${periodo}`;
 
-    const bankName =
-      VENEZUELAN_BANKS.find((b) => b.value === formData.bancoCodigo)?.label ||
-      "";
+    const bankName = FormatUtils.getBankName(formData.bancoCodigo);
     const accountNumber = `${formData.bancoCodigo}${formData.cuentaCuerpo}`;
 
     mutate(
@@ -115,7 +89,7 @@ export function RegistrarBancoModal({
           // El esquema de Accountant.md dice que MovimientoFinanciero tiene monto.
           estado: "Pagado",
           detalles_factura: {
-            rif: `J-${formData.rifNumero}-${formData.rifSufijo}`,
+            rif: FormatUtils.formatRIF(formData.rifNumero, formData.rifSufijo),
             numero_factura: accountNumber,
             fecha_factura: new Date().toISOString(),
             fecha_vencimiento: new Date().toISOString(),
@@ -169,14 +143,7 @@ export function RegistrarBancoModal({
       >
         <div className="space-y-6 animate-in fade-in duration-500">
           {/* Indicador de Farmacia */}
-          <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100">
-            <p className="text-[10px] text-blue-500 font-black uppercase tracking-widest mb-1">
-              Farmacia Receptora:
-            </p>
-            <p className="text-sm font-bold text-gray-700">
-              {selectedPharmacy?.name || "Seleccione una farmacia"}
-            </p>
-          </div>
+          <NegocioIndicator name={selectedNegocio?.name} />
 
           <div className="space-y-5">
             {/* RIF */}
@@ -192,14 +159,14 @@ export function RegistrarBancoModal({
                   <input
                     type="text"
                     placeholder="12345678"
-                    className="w-full p-3 pl-8 bg-gray-100 rounded-xl text-sm font-bold outline-none"
+                    className="w-full p-3 pl-8 bg-gray-100 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                     value={formData.rifNumero}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
                         rifNumero: e.target.value
                           .replace(/\D/g, "")
-                          .slice(0, 8),
+                          .slice(0, 9), // Permitimos hasta 9 dígitos según rango 999M
                       })
                     }
                   />
@@ -208,7 +175,7 @@ export function RegistrarBancoModal({
                   <input
                     type="text"
                     placeholder="0"
-                    className="w-full p-3 bg-gray-100 rounded-xl text-sm font-bold text-center outline-none"
+                    className="w-full p-3 bg-gray-100 rounded-xl text-sm font-bold text-center outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                     value={formData.rifSufijo}
                     onChange={(e) =>
                       setFormData({
@@ -221,6 +188,13 @@ export function RegistrarBancoModal({
                   />
                 </div>
               </div>
+              <p className="text-[10px] text-gray-400 ml-1 italic">
+                Formato:{" "}
+                {FormatUtils.formatRIF(
+                  formData.rifNumero || "00000000",
+                  formData.rifSufijo || "0",
+                )}
+              </p>
             </div>
 
             {/* SELECCIÓN DE BANCO */}
@@ -228,7 +202,7 @@ export function RegistrarBancoModal({
               label="Entidad Bancaria *"
               value={formData.bancoCodigo}
               onChange={(v) => setFormData({ ...formData, bancoCodigo: v })}
-              options={VENEZUELAN_BANKS}
+              options={FormatUtils.VENEZUELAN_BANKS}
             />
 
             {/* NÚMERO DE CUENTA */}
@@ -237,14 +211,14 @@ export function RegistrarBancoModal({
                 Número de Cuenta (20 dígitos) *
               </label>
               <div className="flex gap-2">
-                <div className="w-24 p-3 bg-blue-600 text-white rounded-xl text-sm font-black text-center shadow-sm">
+                <div className="w-24 p-3 bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-xl text-sm font-black text-center shadow-md animate-in zoom-in-50 duration-300">
                   {formData.bancoCodigo}
                 </div>
                 <div className="flex-1">
                   <input
                     type="text"
                     placeholder="1234567890123456"
-                    className="w-full p-3 bg-gray-100 rounded-xl text-sm font-bold tracking-widest outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-3 bg-gray-100 rounded-xl text-sm font-bold tracking-widest outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                     value={formData.cuentaCuerpo}
                     onChange={(e) =>
                       setFormData({
@@ -259,15 +233,10 @@ export function RegistrarBancoModal({
               </div>
               <div className="flex justify-between px-1">
                 <p className="text-[10px] text-gray-400 italic">
-                  Prefijo automático:{" "}
-                  {
-                    VENEZUELAN_BANKS.find(
-                      (b) => b.value === formData.bancoCodigo,
-                    )?.label
-                  }
+                  Prefijo: {FormatUtils.getBankName(formData.bancoCodigo)}
                 </p>
                 <p
-                  className={`text-[10px] font-bold ${formData.cuentaCuerpo.length === 16 ? "text-green-500" : "text-amber-500"}`}
+                  className={`text-[10px] font-bold ${formData.cuentaCuerpo.length === 16 ? "text-emerald-500" : "text-amber-500"}`}
                 >
                   {formData.cuentaCuerpo.length}/16 dígitos
                 </p>

@@ -6,7 +6,7 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 
 export default function CrearActivoTangibleModal({
   isOpen,
@@ -16,7 +16,7 @@ export default function CrearActivoTangibleModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -40,7 +40,7 @@ export default function CrearActivoTangibleModal({
   const { mutate, isPending } = useApiMutation("post", "");
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id) {
+    if (!selectedNegocio?.id) {
       setNotification({
         show: true,
         type: "error",
@@ -64,7 +64,7 @@ export default function CrearActivoTangibleModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
@@ -123,7 +123,7 @@ export default function CrearActivoTangibleModal({
               Registrando en:
             </p>
             <p className="text-sm font-semibold text-gray-700">
-              {selectedPharmacy?.name || "Seleccione farmacia"}
+              {selectedNegocio?.name || "Seleccione farmacia"}
             </p>
           </div>
 

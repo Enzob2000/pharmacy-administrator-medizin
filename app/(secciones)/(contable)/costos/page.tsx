@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useApiQuery } from "@/hooks/useApi";
 import api from "@/lib/axios";
@@ -16,21 +16,29 @@ import {
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { DetalleFacturaModal } from "@/features/contable/activos/components/caja/components/DetalleFacturaModal";
 import {
-  RiFilterOffLine,
-  RiEyeLine,
-  RiArrowDownSLine,
   RiRefreshLine,
+  RiInboxLine,
+  RiAddCircleLine,
+  RiFilterOffLine,
+  RiArrowDownSLine,
+  RiEyeLine,
 } from "react-icons/ri";
 import {
   ReporteFinanciero,
   MovimientoFinanciero,
 } from "@/features/contable/types/activos.constans";
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
+import {
+  getReportId,
+  getInitialReportPeriod,
+} from "@/features/contable/utils/reportUtils";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { cn } from "@/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function GestionCostosPage() {
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const queryClient = useQueryClient();
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
   const { profile } = useAuthStore();
 
   const [search, setSearch] = useState("");
@@ -45,31 +53,59 @@ export default function GestionCostosPage() {
     message: "",
   });
 
-  // 1. Configuración de Tiempos
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const periodoActual = `${year}_${month}`;
-
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
+  const id_doc = getReportId(selectedNegocio?.id);
 
   // 2. New Unified Hook
-  const { useMovements, useConsolidar } = useAccountant(id_doc);
+  const { useMovements, useConsolidar, useReporte, useCreateBaseReport } =
+    useAccountant(id_doc);
 
   const { data: movements = [], isLoading } = useMovements("Activo");
+  const { data: reporte, isLoading: isLoadingReporte } = useReporte();
   const { mutate: consolidar, isPending: isConsolidating } = useConsolidar();
+  const { mutate: crearReporte, isPending: isCreating } = useCreateBaseReport();
+
+  const reportExists = !!reporte;
+
+  // 3. Auto-Open (REMOVIDO: El interceptor de Axios ya lo hace de forma más segura)
+  const handleOpenMonth = () => {
+    const periodISO = getInitialReportPeriod();
+
+    crearReporte(
+      {
+        body: {
+          id_documento: id_doc,
+          id_farmacia: cleanId,
+          nombre_empresa: profile?.name_group || "Empresa Medicina",
+          periodo: periodISO,
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["accountant"] });
+        },
+      },
+    );
+  };
 
   // 3. Unificación de facturas
   const facturasUnificadas = useMemo(() => {
-    let combined = (movements || []).map((m: MovimientoFinanciero) => ({
-      ...m,
-      numero: m.detalles_factura?.numero_factura || "S/N",
-      fecha: m.detalles_factura?.fecha_factura || m.fecha_registro || "",
-      nombre: m.concepto || "Proveedor",
-      monto: m.monto || 0,
-      tipo: m.categoria === "Caja General" ? "General" : "Chica",
-    }));
+    let combined = (movements || [])
+      .filter((m: MovimientoFinanciero) => {
+        const cat = (m.categoria || "").trim().toLowerCase();
+        return cat === "caja general" || cat === "caja chica";
+      })
+      .map((m: MovimientoFinanciero) => {
+        const cat = (m.categoria || "").trim().toLowerCase();
+        return {
+          ...m,
+          numero: m.detalles_factura?.numero_factura || "S/N",
+          fecha: m.detalles_factura?.fecha_factura || m.fecha_registro || "",
+          nombre: m.concepto || "Proveedor",
+          monto: m.monto || 0,
+          tipo: cat === "caja general" ? "General" : "Chica",
+        };
+      });
 
     // --- APLICAR FILTROS ---
     if (filterCaja !== "TODAS") {
@@ -104,11 +140,11 @@ export default function GestionCostosPage() {
   }, [facturasUnificadas]);
 
   const handleConsolidar = () => {
-    if (!selectedPharmacy?.id) return;
+    if (!selectedNegocio?.id) return;
 
     consolidar(
       {
-        url: `/admin/reportes/${id_doc}/consolidar/${selectedPharmacy.id}`,
+        url: `/admin/reportes/${id_doc}/consolidar/${cleanId}`,
       },
       {
         onSuccess: () => {
@@ -173,8 +209,9 @@ export default function GestionCostosPage() {
     {
       header: "MONTO",
       key: "monto",
-      headerClassName: "text-right px-8",
-      className: "text-right px-8 font-black text-slate-800",
+      headerClassName:
+        "text-right px-8 py-4 text-[11px] font-black text-blue-50 uppercase tracking-widest",
+      className: "text-right px-8 font-bold text-slate-500",
       render: (f: any) =>
         `$ ${(f.monto || 0).toLocaleString("es-VE", { minimumFractionDigits: 2 })}`,
     },
@@ -185,11 +222,11 @@ export default function GestionCostosPage() {
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
         <PageHeader
           title="Control de Costos"
-          pharmacyName={selectedPharmacy?.name}
+          negocioName={selectedNegocio?.name}
         >
-          <button
+          {/* <button
             onClick={handleConsolidar}
-            disabled={!selectedPharmacy || isConsolidating}
+            disabled={!selectedNegocio || isConsolidating}
             className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
             <RiRefreshLine
@@ -200,7 +237,7 @@ export default function GestionCostosPage() {
               size={20}
             />
             {isConsolidating ? "Consolidando..." : "Consolidar Reporte"}
-          </button>
+          </button> */}
         </PageHeader>
 
         {/* FILTROS AVANZADOS */}
@@ -296,35 +333,101 @@ export default function GestionCostosPage() {
 
         {/* TABLA SECTION */}
         <div className="bg-white rounded-[3rem] border border-slate-100 shadow-[0_40px_100px_rgba(0,0,0,0.04)] overflow-hidden backdrop-blur-sm">
-          <DataTable
-            data={facturasUnificadas}
-            columns={columns}
-            loading={isLoading}
-            onView={(item) => setSelectedItem(item)}
-            emptyTitle="Sin resultados"
-            emptyDescription="Ajusta los filtros o busca otro término para encontrar lo que buscas."
-            renderFooter={() => (
-              <div className="bg-gradient-to-r from-slate-800 to-black text-white px-12 py-8 flex justify-between items-center relative">
-                <div className="relative z-10">
-                  <span className="text-[10px] font-black uppercase tracking-[0.4em] opacity-60 block mb-1">
-                    Balance Filtrado
-                  </span>
-                  <span className="text-sm font-bold opacity-40 uppercase tracking-widest">
-                    Total Facturado
-                  </span>
-                </div>
-                <div className="text-right relative z-10">
-                  <span className="text-3xl font-black tracking-tighter">
-                    ${" "}
-                    {totalCostosActuales.toLocaleString("es-VE", {
-                      minimumFractionDigits: 2,
-                    })}
-                  </span>
-                  <span className="text-sm font-bold ml-2 opacity-50">USD</span>
+          {isLoading || isLoadingReporte || isCreating ? (
+            <div className="py-40 flex flex-col items-center justify-center text-center px-6">
+              <div className="relative">
+                <div className="size-20 border-4 border-blue-50 border-t-blue-500 rounded-full animate-spin" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="size-10 bg-blue-500/10 rounded-full animate-pulse" />
                 </div>
               </div>
-            )}
-          />
+              <p className="text-slate-400 mt-8 font-bold text-xs uppercase tracking-[0.3em] animate-pulse">
+                Cargando información...
+              </p>
+            </div>
+          ) : facturasUnificadas.length > 0 ? (
+            <DataTable
+              data={facturasUnificadas}
+              columns={columns}
+              loading={isLoading || isLoadingReporte}
+              onView={(item) => setSelectedItem(item)}
+              emptyTitle="Sin resultados"
+              emptyDescription="No se encontraron movimientos registrados."
+              renderFooter={() => (
+                <div className="bg-gradient-to-r from-slate-800 to-black text-white px-12 py-8 flex justify-between items-center relative">
+                  <div className="relative z-10">
+                    <span className="text-[10px] font-black uppercase tracking-[0.4em] opacity-60 block mb-1">
+                      Balance Filtrado
+                    </span>
+                    <span className="text-sm font-bold opacity-40 uppercase tracking-widest">
+                      Total Facturado
+                    </span>
+                  </div>
+                  <div className="text-right relative z-10">
+                    <span className="text-3xl font-black tracking-tighter">
+                      ${" "}
+                      {totalCostosActuales.toLocaleString("es-VE", {
+                        minimumFractionDigits: 2,
+                      })}
+                    </span>
+                    <span className="text-sm font-bold ml-2 opacity-50">
+                      USD
+                    </span>
+                  </div>
+                </div>
+              )}
+            />
+          ) : !reportExists ? (
+            <div className="py-40 flex flex-col items-center justify-center text-center px-6">
+              <div className="size-20 bg-slate-50 text-slate-300 rounded-[2rem] flex items-center justify-center mb-6">
+                <RiInboxLine size={40} />
+              </div>
+              <h2 className="text-xl font-bold text-slate-400 mb-2">
+                Información no disponible
+              </h2>
+              <p className="text-slate-300 max-w-xs mb-8 text-sm font-medium">
+                No se encontraron registros para este periodo.
+              </p>
+              <button
+                onClick={handleOpenMonth}
+                className="text-blue-500 font-black text-xs uppercase tracking-widest hover:text-blue-600 transition-colors"
+              >
+                Reintentar Carga
+              </button>
+            </div>
+          ) : (
+            <DataTable
+              data={facturasUnificadas}
+              columns={columns}
+              loading={isLoading || isLoadingReporte}
+              onView={(item) => setSelectedItem(item)}
+              emptyTitle="Sin resultados"
+              emptyDescription="No se encontraron movimientos registrados."
+              renderFooter={() => (
+                <div className="bg-gradient-to-r from-slate-800 to-black text-white px-12 py-8 flex justify-between items-center relative">
+                  <div className="relative z-10">
+                    <span className="text-[10px] font-black uppercase tracking-[0.4em] opacity-60 block mb-1">
+                      Balance Filtrado
+                    </span>
+                    <span className="text-sm font-bold opacity-40 uppercase tracking-widest">
+                      Total Facturado
+                    </span>
+                  </div>
+                  <div className="text-right relative z-10">
+                    <span className="text-3xl font-black tracking-tighter">
+                      ${" "}
+                      {totalCostosActuales.toLocaleString("es-VE", {
+                        minimumFractionDigits: 2,
+                      })}
+                    </span>
+                    <span className="text-sm font-bold ml-2 opacity-50">
+                      USD
+                    </span>
+                  </div>
+                </div>
+              )}
+            />
+          )}
         </div>
       </div>
 

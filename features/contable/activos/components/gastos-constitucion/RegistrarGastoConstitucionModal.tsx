@@ -7,7 +7,9 @@ import { NotificationDialog } from "@/components/shared/modals/NotificationDialo
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { ulid } from "ulid";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
+import { FormatUtils } from "@/lib/utils/format-utils";
+import { NegocioIndicator } from "@/components/shared/indicators/SelectorIndicator";
 
 export default function RegistrarGastosConstitucionModal({
   isOpen,
@@ -19,7 +21,7 @@ export default function RegistrarGastosConstitucionModal({
   const queryClient = useQueryClient();
 
   // Obtenemos la farmacia (puede ser null)
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -45,7 +47,7 @@ export default function RegistrarGastosConstitucionModal({
 
   const handleContinue = () => {
     // 1. Verificación de nulidad (Guard Clause)
-    if (!selectedPharmacy?.id) {
+    if (!selectedNegocio?.id) {
       setNotification({
         show: true,
         type: "error",
@@ -67,13 +69,24 @@ export default function RegistrarGastosConstitucionModal({
       return;
     }
 
-    // const cleanId = selectedPharmacy.id.includes(":")
-    //   ? selectedPharmacy.id.split(":")[1]
-    //   : selectedPharmacy.id;
+    if (!FormatUtils.validateAmount(formData.costo, true)) {
+      setNotification({
+        show: true,
+        type: "error",
+        title: "Costo inválido",
+        message: "El costo del activo debe ser mayor o igual a 1.",
+        autoClose: true,
+      });
+      return;
+    }
+
+    // const cleanId = selectedNegocio.id.includes(":")
+    //   ? selectedNegocio.id.split(":")[1]
+    //   : selectedNegocio.id;
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
@@ -139,14 +152,7 @@ export default function RegistrarGastosConstitucionModal({
       >
         <div className="space-y-6 animate-in fade-in duration-500">
           {/* Badge informativo de farmacia para evitar errores */}
-          <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
-            <p className="text-[10px] text-blue-500 font-bold uppercase">
-              Registrando en:
-            </p>
-            <p className="text-sm font-semibold">
-              {selectedPharmacy?.name || "Seleccione farmacia"}
-            </p>
-          </div>
+          <NegocioIndicator name={selectedNegocio?.name} />
 
           <div className="flex flex-col gap-5">
             <FormInput

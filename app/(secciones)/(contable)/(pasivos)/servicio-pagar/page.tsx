@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarServicioPagarModal from "@/features/contable/pasivos/components/servicioPagar/CrearServicioPagarModal";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useQueryClient } from "@tanstack/react-query";
 import { HiOutlineClock, HiCheckCircle, HiX, HiCheck } from "react-icons/hi";
 import { CgSpinnerTwo } from "react-icons/cg";
@@ -24,7 +24,7 @@ export default function ServicioPagarPage() {
   const { isReadOnly } = useContablePermissions();
   const [isSwitching, setIsSwitching] = useState(false);
 
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
   const queryClient = useQueryClient();
 
   // --- EFECTO DE TRANSICIÓN ---
@@ -37,16 +37,21 @@ export default function ServicioPagarPage() {
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
   // 2. New Unified Hook
   const { useMovements, useAbonar } = useAccountant(id_doc);
 
-  const { data: movements = [], isLoading } = useMovements(
-    "Pasivo",
-    "Servicio por Pagar",
-  );
+  const { data: allMovements = [], isLoading } = useMovements("Pasivo");
+
+  const movements = useMemo(() => {
+    return allMovements.filter(
+      (m: any) =>
+        m.categoria === "Servicio por Pagar" ||
+        m.categoria === "Servicios por pagar",
+    );
+  }, [allMovements]);
 
   const { mutate: abonarCuenta, isPending: isAbonando } = useAbonar();
 
@@ -192,12 +197,11 @@ export default function ServicioPagarPage() {
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
         <PageHeader
           title="Servicios por Pagar"
-          pharmacyName={selectedPharmacy?.name}
+          negocioName={selectedNegocio?.name}
         >
           <button
-            disabled={!selectedPharmacy || isReadOnly}
             onClick={() => setIsRegistrarModalOpen(true)}
-            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
+            className="group bg-[#0061FF] hover:bg-blue-700 text-white rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95"
           >
             <RiAddLine
               className="group-hover:rotate-90 transition-transform duration-300"

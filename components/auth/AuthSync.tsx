@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { useViewStore } from "@/store/useViewStore";
 import api from "@/lib/axios";
@@ -20,6 +21,11 @@ export default function AuthSync() {
   const clearPharmacies = usePharmacyStore(
     (state: any) => state.clearPharmacies,
   );
+  const setNegocios = useNegocioStore((state: any) => state.setNegocios);
+  const setSelectedNegocio = useNegocioStore(
+    (state: any) => state.setSelectedNegocio,
+  );
+  const clearNegocios = useNegocioStore((state: any) => state.clearNegocios);
   const setView = useViewStore((state: any) => state.setView);
 
   useEffect(() => {
@@ -96,8 +102,12 @@ export default function AuthSync() {
 
       if (sessPharmacies.length > 0) {
         setPharmacies(sessPharmacies);
+        setNegocios(sessPharmacies);
         if (!usePharmacyStore.getState().selectedPharmacy) {
           setSelectedPharmacy(sessPharmacies[0]);
+        }
+        if (!useNegocioStore.getState().selectedNegocio) {
+          setSelectedNegocio(sessPharmacies[0]);
         }
       } else if (effectiveGroupId) {
         const currentInStore = usePharmacyStore.getState().pharmacies;
@@ -115,8 +125,12 @@ export default function AuthSync() {
                   name: p.name,
                 }));
                 setPharmacies(adapted);
+                setNegocios(adapted);
                 if (!usePharmacyStore.getState().selectedPharmacy) {
                   setSelectedPharmacy(adapted[0]);
+                }
+                if (!useNegocioStore.getState().selectedNegocio) {
+                  setSelectedNegocio(adapted[0]);
                 }
               }
             } catch (err) {
@@ -129,6 +143,7 @@ export default function AuthSync() {
     } else if (status === "unauthenticated") {
       clearAuth();
       clearPharmacies();
+      clearNegocios();
     }
   }, [
     session,
@@ -139,6 +154,9 @@ export default function AuthSync() {
     setPharmacies,
     setSelectedPharmacy,
     clearPharmacies,
+    setNegocios,
+    setSelectedNegocio,
+    clearNegocios,
   ]);
 
   return null;

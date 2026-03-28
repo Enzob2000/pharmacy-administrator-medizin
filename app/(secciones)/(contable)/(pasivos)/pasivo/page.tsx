@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarPasivoModal from "@/features/contable/pasivos/components/pasivo/CrearPasivoModal";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiQuery, useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { HiCheck, HiOutlineClock, HiCheckCircle, HiX } from "react-icons/hi";
@@ -24,13 +24,13 @@ export default function PasivoPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
 
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
   const { isReadOnly } = usePermissions();
   const queryClient = useQueryClient();
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
   // --- NEW UNIFIED HOOK ---
@@ -169,11 +169,11 @@ export default function PasivoPage() {
       <div className="p-8 md:p-12 min-h-screen">
         <PageHeader
           title="Cuentas por Pagar"
-          pharmacyName={selectedPharmacy?.name}
+          negocioName={selectedNegocio?.name}
         >
           <button
             onClick={() => setIsAdding(true)}
-            className="bg-[#0061FF] text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95"
+            className="bg-[#0061FF] hover:bg-blue-700 text-white rounded-2xl px-10 py-4 font-bold flex items-center gap-3 shadow-xl active:scale-95 transition-all"
           >
             <RiAddLine size={22} /> Nueva cuenta
           </button>

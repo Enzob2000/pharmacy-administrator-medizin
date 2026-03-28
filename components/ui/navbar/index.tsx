@@ -15,11 +15,17 @@ import {
 } from "react-icons/hi";
 import UserAvatar from "@/components/shared/dashboard/UserAvatar";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { usePharmacyStore } from "@/store/usePharmaciesStore";
 import { signOut } from "next-auth/react";
 import { useViewStore } from "@/store/useViewStore";
 import { clearAllStores } from "@/lib/clearAllStores";
+import api from "@/lib/axios";
 import { usePermissions } from "@/hooks/usePermissions";
+import {
+  buildReportPayload,
+  getReportId,
+} from "@/features/contable/utils/reportUtils";
 
 interface UserNavbarProps {
   sectionName: string;
@@ -31,6 +37,10 @@ export default function UserNavbar({
   toggleSidebar,
 }: UserNavbarProps) {
   const { profile } = useAuthStore();
+  const selectedNegocio = useNegocioStore((state) => state.selectedNegocio);
+  const setSelectedNegocio = useNegocioStore(
+    (state) => state.setSelectedNegocio,
+  );
   const { pharmacies, selectedPharmacy, setSelectedPharmacy } =
     usePharmacyStore();
   const { view, setView } = useViewStore();
@@ -76,6 +86,41 @@ export default function UserNavbar({
     } catch (error) {
       console.error("Logout Error:", error);
     }
+  };
+
+  const handleAdminViewClick = async () => {
+    if (selectedNegocio?.id) {
+      const reportId = getReportId(selectedNegocio.id);
+      const payload = buildReportPayload(
+        reportId,
+        profile?.name_group || "Empresa Medicina",
+      );
+
+      if (payload) {
+        try {
+          console.log("[Navbar] IDs usados para crear reporte:", {
+            selectedPharmacyId: selectedPharmacy?.id || null,
+            selectedNegocioId: selectedNegocio?.id || null,
+            reportId,
+            payloadIdFarmacia: payload.id_farmacia,
+          });
+          await api.post("/admin/reportes", payload);
+        } catch (error: any) {
+          const status = error?.response?.status;
+          const message = String(error?.response?.data?.message || error?.message || "");
+          const alreadyExists =
+            status === 409 ||
+            message.toLowerCase().includes("exists") ||
+            message.toLowerCase().includes("ya existe");
+
+          if (!alreadyExists) {
+            console.error("[Navbar] No se pudo crear el reporte al entrar en ADM:", error);
+          }
+        }
+      }
+    }
+
+    setView("ADMINISTRATIVO");
   };
 
   const navBtnClass =
@@ -147,6 +192,7 @@ export default function UserNavbar({
                           key={pharmacy.id}
                           onClick={() => {
                             setSelectedPharmacy(pharmacy);
+                            setSelectedNegocio(pharmacy);
                             setIsPharmacyOpen(false);
                             setSearchQuery("");
                           }}
@@ -225,6 +271,7 @@ export default function UserNavbar({
                             key={pharmacy.id}
                             onClick={() => {
                               setSelectedPharmacy(pharmacy);
+                              setSelectedNegocio(pharmacy);
                               setIsPharmacyOpen(false);
                               setSearchQuery("");
                             }}
@@ -374,7 +421,7 @@ export default function UserNavbar({
                           {showAdminTab && (
                             <button
                               onClick={() => {
-                                setView("ADMINISTRATIVO");
+                                handleAdminViewClick();
                                 setIsViewDropdownOpen(false);
                               }}
                               className={`${dropdownItemClass} ${view === "ADMINISTRATIVO" ? "bg-blue-50 text-blue-600 saturate-[1.2]" : "text-slate-600"}`}
@@ -430,9 +477,7 @@ export default function UserNavbar({
 
               {showAdminTab && (
                 <button
-                  onClick={() =>
-                    view !== "ADMINISTRATIVO" && setView("ADMINISTRATIVO")
-                  }
+                  onClick={handleAdminViewClick}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${
                     view === "ADMINISTRATIVO"
                       ? "bg-[#0061FF] text-white shadow-md"

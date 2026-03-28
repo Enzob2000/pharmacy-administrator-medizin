@@ -7,6 +7,41 @@ const cleanToken = (token: string | undefined): string => {
   return token.replace(/\s/g, "").replace(/[\x00-\x1F\x7F]/g, "");
 };
 
+const extractReportIdFromUrl = (url?: string): string | null => {
+  if (!url) return null;
+
+  const normalizedUrl = url.split("?")[0];
+  const segments = normalizedUrl.split("/").filter(Boolean);
+  const reportesIndex = segments.findIndex((segment) => segment === "reportes");
+
+  if (reportesIndex === -1 || reportesIndex + 1 >= segments.length) {
+    return null;
+  }
+
+  return segments[reportesIndex + 1] || null;
+};
+
+const buildReportPayloadFromRequest = (url?: string) => {
+  const reportId = extractReportIdFromUrl(url);
+  if (!reportId || !reportId.includes("_")) return null;
+
+  const idSegments = reportId.split("_");
+  const month = idSegments.pop();
+  const year = idSegments.pop();
+  const pharmacyId = idSegments.join("_");
+
+  if (!pharmacyId || !year || !month) return null;
+
+  const profile = useAuthStore.getState().profile;
+
+  return {
+    id_documento: reportId,
+    id_farmacia: pharmacyId,
+    nombre_empresa: profile?.name_group || "Empresa Medicina",
+    periodo: `${year}-${month}-01T00:00:00Z`,
+  };
+};
+
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
 });
@@ -197,49 +232,30 @@ api.interceptors.response.use(
     }
 
     // 3. RECUPERACIÓN AUTOMÁTICA DE REPORTES (404 -> POST -> RETRY)
-    if (
+    const shouldRecoverMissingReport =
       error.response?.status === 404 &&
-      originalRequest.method === "get" &&
-      originalRequest.url?.includes("/admin/reportes/")
-    ) {
+      originalRequest.url?.includes("/admin/reportes/") &&
+      ["get", "post"].includes((originalRequest.method || "").toLowerCase()) &&
+      !(originalRequest as any)._reportRecoveryAttempted;
+
+    if (shouldRecoverMissingReport) {
       console.warn(
         "[Axios] Reporte no encontrado (404). Intentando generar automáticamente...",
       );
 
       try {
-        // Extraer ID y Periodo de la URL: /admin/reportes/01KJBA1EG223NQFZH7JFQMAJZ6_2026_03
-        // Quitamos posibles query params
-        const urlWithoutParams = originalRequest.url.split("?")[0];
-        const parts = urlWithoutParams.split("/");
-        const lastPart = parts[parts.length - 1]; // "01KJBA1EG223NQFZH7JFQMAJZ6_2026_03"
+        const payload = buildReportPayloadFromRequest(originalRequest.url);
 
-        if (lastPart && lastPart.includes("_")) {
-          const idSegments = lastPart.split("_");
-          // El ID de farmacia es todo lo anterior a las últimas dos partes (año y mes)
-          const month = idSegments.pop();
-          const year = idSegments.pop();
-          const pharmacyId = idSegments.join("_");
+        if (payload) {
+          (originalRequest as any)._reportRecoveryAttempted = true;
 
-          if (pharmacyId && year && month) {
-            const profile = useAuthStore.getState().profile;
-            const payload = {
-              id_farmacia: pharmacyId,
-              nombre_empresa: profile?.name_group || "Empresa Medicina",
-              periodo: `${year}-${month}-01T00:00:00Z`,
-            };
+          await api.post("/admin/reportes", payload);
 
-            // console.log("[Axios] Generando reporte con payload:", payload);
+          console.log(
+            "[Axios] Reporte generado con éxito. Reintentando petición original...",
+          );
 
-            // Intentar el POST para crear el reporte
-            await api.post("/admin/reportes", payload);
-
-            console.log(
-              "[Axios] Reporte generado con éxito. Reintentando GET original...",
-            );
-
-            // Reintentar el GET original
-            return api(originalRequest);
-          }
+          return api(originalRequest);
         }
       } catch (postError: any) {
         console.error(

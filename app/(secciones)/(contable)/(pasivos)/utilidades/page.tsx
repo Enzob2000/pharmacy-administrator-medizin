@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiQuery, useApiMutation } from "@/hooks/useApi";
 import { RiRefreshLine } from "react-icons/ri";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import {
   ReporteFinanciero,
   ItemFinanciero,
 } from "@/features/contable/types/activos.constans";
+import { getReportId } from "@/features/contable/utils/reportUtils";
 
 interface MontoItem {
   nombre: string;
@@ -23,13 +24,10 @@ import { useAccountant } from "@/features/contable/hooks/useAccountant";
 
 export default function UtilidadesPage() {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
-  const date = new Date();
-  const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
-  const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
+  const id_doc = getReportId(selectedNegocio?.id);
 
   // 2. New Unified Hook
   const { useReporte, useConsolidar } = useAccountant(id_doc);
@@ -38,7 +36,7 @@ export default function UtilidadesPage() {
   const { mutate, isPending: isUpdating } = useConsolidar();
 
   const handleUpdate = () => {
-    if (!id_doc || !selectedPharmacy?.id) return;
+    if (!id_doc || !selectedNegocio?.id) return;
 
     mutate(
       {
@@ -88,8 +86,8 @@ export default function UtilidadesPage() {
   return (
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
-        <PageHeader title="Utilidades" pharmacyName={selectedPharmacy?.name}>
-          <button
+        <PageHeader title="Utilidades" negocioName={selectedNegocio?.name}>
+          {/* <button
             onClick={handleUpdate}
             disabled={!id_doc || isUpdating}
             className="bg-white text-[#0061FF] border-2 border-[#0061FF] hover:bg-blue-50 rounded-2xl px-10 py-3.5 font-bold text-sm flex items-center gap-3 shadow-sm transition-all active:scale-95 disabled:opacity-50"
@@ -99,7 +97,7 @@ export default function UtilidadesPage() {
               size={22}
             />
             {isUpdating ? "Recalculando..." : "Recalcular Utilidades"}
-          </button>
+          </button> */}
         </PageHeader>
 
         <div className="flex flex-col gap-10">

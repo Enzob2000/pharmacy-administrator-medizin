@@ -4,9 +4,8 @@ import { useState, useMemo, useEffect } from "react";
 import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarProvisionModal from "@/features/contable/pasivos/components/provisiones/CrearProvisionModal";
-import { AbonoModal } from "@/features/contable/shared/components/AbonoModal";
 import { useContablePermissions } from "@/features/contable/hooks/useContablePermissions";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,10 +15,6 @@ import {
   HiX,
 } from "react-icons/hi";
 import { CgSpinnerTwo } from "react-icons/cg";
-import {
-  ReporteFinanciero,
-  ItemFinanciero,
-} from "@/features/contable/types/activos.constans";
 
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine, RiMoneyDollarCircleLine } from "react-icons/ri";
@@ -37,29 +32,27 @@ export default function ProvisionesPage() {
   const { isReadOnly } = useContablePermissions();
   const queryClient = useQueryClient();
 
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
-  // 2. New Unified Hook
-  const { useMovements, useAbonar } = useAccountant(id_doc);
+  const { useMovements } = useAccountant(id_doc);
 
-  const { data: movements = [], isLoading } = useMovements(
-    "Pasivo",
-    "Provisiones",
-  );
+  const { data: allMovements = [], isLoading } = useMovements("Pasivo");
 
-  const { mutate: abonar, isPending: isAbonando } = useAbonar();
+  const movements = useMemo(() => {
+    return allMovements.filter((m: any) => m.categoria === "Provisiones");
+  }, [allMovements]);
 
   // Mapeo y filtrado de datos
   const movementsMapped = useMemo(() => {
     return (movements || []).map((m: any) => ({
       ...m,
-      id: m.id?.key?.String || m.fecha_registro,
+      id: m.id,
       nombre: m.concepto,
       monto: m.monto,
       tipo: m.detalles_factura?.rif, // Aquí guardamos el tipo (provision-utilidad, etc)
@@ -94,28 +87,6 @@ export default function ProvisionesPage() {
     [currentData],
   );
 
-  const handleConfirmarAbono = (monto: number) => {
-    if (!selectedItem) return;
-
-    const idMovimiento =
-      typeof selectedItem.id === "object"
-        ? `${selectedItem.id.tb}:${selectedItem.id.id.String || selectedItem.id.id}`
-        : selectedItem.id;
-
-    abonar(
-      {
-        url: `/admin/movimientos/${idMovimiento}/abono`,
-        body: { abono: monto },
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["accountant"] });
-          setSelectedItem(null);
-        },
-      },
-    );
-  };
-
   const columns = [
     {
       header: "COLABORADOR",
@@ -147,26 +118,6 @@ export default function ProvisionesPage() {
         </div>
       ),
     },
-    {
-      header: "",
-      key: "actions",
-      align: "right" as const,
-      headerClassName: "w-[10%]",
-      className: "w-[10%]",
-      render: (item: any) => (
-        <div className="flex justify-end">
-          {!isReadOnly && (
-            <button
-              onClick={() => setSelectedItem(item)}
-              className="p-2 rounded-full hover:bg-gray-100 transition-colors"
-              title="Abonar a provisión"
-            >
-              <RiMoneyDollarCircleLine size={20} className="text-blue-600" />
-            </button>
-          )}
-        </div>
-      ),
-    },
   ];
 
   const renderFooter = () => (
@@ -192,11 +143,13 @@ export default function ProvisionesPage() {
   return (
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
-        <PageHeader title="Provisiones" pharmacyName={selectedPharmacy?.name}>
+        <PageHeader
+          title="Provisiones por pagar"
+          negocioName={selectedNegocio?.name}
+        >
           <button
             onClick={() => setIsAdding(true)}
-            disabled={!selectedPharmacy || isReadOnly}
-            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
+            className="group bg-[#0061FF] hover:bg-blue-700 text-white rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95"
           >
             <RiAddLine
               className="group-hover:rotate-90 transition-transform duration-300"
@@ -271,15 +224,6 @@ export default function ProvisionesPage() {
               : "provision-indemnizacion"
         }
       />
-
-      {selectedItem && (
-        <AbonoModal
-          item={selectedItem}
-          isPending={isAbonando}
-          onClose={() => setSelectedItem(null)}
-          onConfirm={handleConfirmarAbono}
-        />
-      )}
     </DashboardLayout>
   );
 }

@@ -5,7 +5,7 @@ import { DataTable } from "@/components/shared/dataTable/dataTable";
 import DashboardLayout from "@/components/ui/layout";
 import { columnsDescuentos } from "@/features/contable/ingresos/types/ingresos.constans";
 import { RegistrarFinancieroModal } from "@/features/contable/ingresos/components/RegistrarFinancieroModal";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiQuery } from "@/hooks/useApi";
 import { RiAddLine } from "react-icons/ri";
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
@@ -13,11 +13,11 @@ import { PageHeader } from "@/components/shared/layout/PageHeader";
 
 export default function DescuentosPage() {
   const [isAdding, setIsAdding] = useState(false);
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
   // 2. New Unified Hook
@@ -40,10 +40,10 @@ export default function DescuentosPage() {
   return (
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-700">
-        <PageHeader title="Descuentos" pharmacyName={selectedPharmacy?.name}>
+        <PageHeader title="Descuentos" negocioName={selectedNegocio?.name}>
           <button
             onClick={() => setIsAdding(true)}
-            disabled={!selectedPharmacy}
+            disabled={!selectedNegocio}
             className="group relative bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
             <RiAddLine

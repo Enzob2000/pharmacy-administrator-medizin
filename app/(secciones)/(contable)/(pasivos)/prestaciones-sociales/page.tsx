@@ -1,40 +1,58 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiQuery } from "@/hooks/useApi";
 import RegistrarPrestacionModal from "@/features/contable/pasivos/components/prestaciones-sociales/components/RegistrarPrestacionSocialModal";
 
 import { PageHeader } from "@/components/shared/layout/PageHeader";
 import { RiAddLine, RiMoneyDollarCircleLine } from "react-icons/ri";
+import { HiOutlineClock, HiCheckCircle } from "react-icons/hi";
+import { CgSpinnerTwo } from "react-icons/cg";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useQueryClient } from "@tanstack/react-query";
 import { AbonoModal } from "@/features/contable/shared/components/AbonoModal";
+import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 
 import { useAccountant } from "@/features/contable/hooks/useAccountant";
 
 export default function PrestacionesSocialesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<"pendientes" | "pagados">(
+    "pendientes",
+  );
+  const [isSwitching, setIsSwitching] = useState(false);
+  const [notification, setNotification] = useState<any>({ show: false });
   const { isReadOnly } = usePermissions();
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
+
+  // Efecto de transición para tabs
+  useEffect(() => {
+    setIsSwitching(true);
+    const timer = setTimeout(() => setIsSwitching(false), 300);
+    return () => clearTimeout(timer);
+  }, [activeTab]);
 
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
   // 2. New Unified Hook
   const { useMovements, useAbonar } = useAccountant(id_doc);
 
-  const { data: movements = [], isLoading } = useMovements(
-    "Pasivo",
-    "Prestaciones Sociales",
-  );
+  const { data: allMovements = [], isLoading } = useMovements("Pasivo");
+
+  const movements = useMemo(() => {
+    return allMovements.filter(
+      (m: any) => m.categoria === "Prestaciones Sociales",
+    );
+  }, [allMovements]);
 
   const { mutate: abonar, isPending: isAbonando } = useAbonar();
 
@@ -49,12 +67,27 @@ export default function PrestacionesSocialesPage() {
     abonar(
       {
         url: `/admin/movimientos/${idMovimiento}/abono`,
-        body: { abono: monto },
+        body: { abono: parseFloat(monto.toString()) },
       },
       {
         onSuccess: () => {
+          setNotification({
+            show: true,
+            type: "success",
+            title: "Abono Exitoso",
+            message: "El pago se ha registrado correctamente.",
+          });
           queryClient.invalidateQueries({ queryKey: ["accountant"] });
           setSelectedItem(null);
+        },
+        onError: (err: any) => {
+          setNotification({
+            show: true,
+            type: "error",
+            title: "Error de Servidor",
+            message:
+              err.response?.data?.message || "No se pudo procesar el pago.",
+          });
         },
       },
     );
@@ -64,19 +97,31 @@ export default function PrestacionesSocialesPage() {
   const prestacionesData = useMemo(() => {
     return (movements || []).map((m: any) => ({
       ...m,
-      id: m.id?.key?.String || m.fecha_registro,
+      id: m.id,
       nombre: m.concepto,
       monto: m.monto,
+      estado: m.estado || "Pendiente",
     }));
   }, [movements]);
 
+  const pendientes = useMemo(
+    () => prestacionesData.filter((s: any) => s.estado === "Pendiente"),
+    [prestacionesData],
+  );
+  const pagados = useMemo(
+    () => prestacionesData.filter((s: any) => s.estado === "Pagado"),
+    [prestacionesData],
+  );
+
+  const currentData = activeTab === "pendientes" ? pendientes : pagados;
+
   const total = useMemo(
     () =>
-      prestacionesData.reduce(
+      currentData.reduce(
         (acc: number, curr: any) => acc + (Number(curr.monto) || 0),
         0,
       ),
-    [prestacionesData],
+    [currentData],
   );
 
   const columns = [
@@ -94,7 +139,7 @@ export default function PrestacionesSocialesPage() {
       ),
     },
     {
-      header: "MONTO ACUMULADO",
+      header: "ACCIÓN",
       key: "monto",
       align: "right" as const,
       headerClassName:
@@ -102,21 +147,27 @@ export default function PrestacionesSocialesPage() {
       className: "text-right px-10 py-6 w-[40%]",
       render: (item: any) => (
         <div className="flex items-center justify-end gap-3">
-          <div className="font-bold text-gray-800 text-sm">
+          <div className="font-bold text-gray-800 text-sm mr-4">
             ${" "}
             {Number(item.monto).toLocaleString(undefined, {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}
           </div>
-          {!isReadOnly && (
-            <button
-              onClick={() => setSelectedItem(item)}
-              title="Abonar"
-              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all active:scale-95"
-            >
-              <RiMoneyDollarCircleLine size={20} />
-            </button>
+          {item.estado === "Pagado" ? (
+            <div className="flex items-center gap-1.5 px-4 py-2 bg-green-50 text-green-600 rounded-xl text-[10px] font-black border border-green-100 uppercase">
+              <HiCheckCircle size={14} /> Liquidado
+            </div>
+          ) : (
+            !isReadOnly && (
+              <button
+                onClick={() => setSelectedItem(item)}
+                title="Abonar o Gestionar"
+                className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white hover:bg-blue-700 rounded-xl transition-all active:scale-95 text-[10px] font-black shadow-lg shadow-blue-200 uppercase"
+              >
+                <RiMoneyDollarCircleLine size={16} /> Gestionar Abono
+              </button>
+            )
           )}
         </div>
       ),
@@ -148,12 +199,11 @@ export default function PrestacionesSocialesPage() {
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
         <PageHeader
           title="Prestaciones Sociales"
-          pharmacyName={selectedPharmacy?.name}
+          negocioName={selectedNegocio?.name}
         >
           <button
             onClick={() => setIsAdding(true)}
-            disabled={!selectedPharmacy}
-            className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
+            className="group bg-[#0061FF] hover:bg-blue-700 text-white rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95"
           >
             <RiAddLine
               className="group-hover:rotate-90 transition-transform duration-300"
@@ -163,15 +213,56 @@ export default function PrestacionesSocialesPage() {
           </button>
         </PageHeader>
 
+        {/* NAVEGACIÓN DE TABS */}
+        <div className="flex items-center justify-between mb-6 border-b border-gray-100 mt-6">
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide whitespace-nowrap -mb-px">
+            <button
+              onClick={() => setActiveTab("pendientes")}
+              className={`pb-4 px-6 text-sm font-bold transition-all flex items-center gap-2 flex-shrink-0 ${
+                activeTab === "pendientes"
+                  ? "text-blue-600 border-b-4 border-blue-600"
+                  : "text-gray-400 hover:text-gray-600"
+              }`}
+            >
+              <HiOutlineClock size={20} /> Por Pagar
+              <span className="ml-1 px-2 py-0.5 bg-blue-50 text-[10px] rounded-md">
+                {pendientes.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab("pagados")}
+              className={`pb-4 px-6 text-sm font-bold transition-all flex items-center gap-2 flex-shrink-0 ${
+                activeTab === "pagados"
+                  ? "text-blue-600 border-b-4 border-blue-600"
+                  : "text-gray-400 hover:text-gray-600"
+              }`}
+            >
+              <HiCheckCircle size={20} /> Pagadas
+              <span className="ml-1 px-2 py-0.5 bg-gray-50 text-[10px] rounded-md">
+                {pagados.length}
+              </span>
+            </button>
+          </div>
+          {(isSwitching || isLoading) && (
+            <div className="pb-4 pr-4 flex-shrink-0">
+              <CgSpinnerTwo className="animate-spin text-blue-600" size={24} />
+            </div>
+          )}
+        </div>
+
         <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 overflow-hidden relative">
-          <DataTable
-            data={prestacionesData}
-            columns={columns}
-            loading={isLoading}
-            renderFooter={renderFooter}
-            emptyTitle="Sin prestaciones"
-            emptyDescription="No se encontraron registros de prestaciones sociales."
-          />
+          <div
+            className={`${isSwitching ? "opacity-30" : "opacity-100"} transition-opacity duration-300`}
+          >
+            <DataTable
+              data={currentData}
+              columns={columns}
+              loading={isLoading}
+              renderFooter={renderFooter}
+              emptyTitle={`Sin prestaciones ${activeTab === "pendientes" ? "pendientes" : "pagadas"}`}
+              emptyDescription="No se encontraron registros."
+            />
+          </div>
         </div>
       </div>
 
@@ -188,6 +279,14 @@ export default function PrestacionesSocialesPage() {
           onConfirm={handleConfirmarAbono}
         />
       )}
+
+      <NotificationDialog
+        isOpen={notification.show}
+        type={notification.type}
+        title={notification.title}
+        message={notification.message}
+        onClose={() => setNotification({ ...notification, show: false })}
+      />
     </DashboardLayout>
   );
 }

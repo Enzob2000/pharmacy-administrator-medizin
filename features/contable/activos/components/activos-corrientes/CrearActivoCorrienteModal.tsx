@@ -6,7 +6,9 @@ import { FormInput, FormSelect } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
+import { FormatUtils } from "@/lib/utils/format-utils";
+import { NegocioIndicator } from "@/components/shared/indicators/SelectorIndicator";
 
 // Solo opciones de ISRL según lo solicitado
 const TIPOS_ISRL = [
@@ -22,7 +24,7 @@ export default function RegistrarActivoCorrienteModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState({
     show: false,
@@ -39,14 +41,19 @@ export default function RegistrarActivoCorrienteModal({
   const { mutate, isPending } = useApiMutation("post", "");
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id || !formData.monto) {
-      alert("Por favor ingrese el monto");
+    if (!selectedNegocio?.id) {
+      alert("Debe seleccionar una farmacia");
+      return;
+    }
+
+    if (!FormatUtils.validateAmount(formData.monto, true)) {
+      alert("Por favor ingrese un monto válido (mayor o igual a 1)");
       return;
     }
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     const nombreConcepto =
@@ -99,19 +106,7 @@ export default function RegistrarActivoCorrienteModal({
         isSubmitting={isPending}
       >
         <div className="space-y-6">
-          <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex justify-between items-center">
-            <div>
-              <p className="text-[10px] text-blue-500 font-bold uppercase tracking-tighter">
-                Farmacia Seleccionada
-              </p>
-              <p className="text-sm font-bold text-blue-900">
-                {selectedPharmacy?.name}
-              </p>
-            </div>
-            <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold">
-              $
-            </div>
-          </div>
+          <NegocioIndicator name={selectedNegocio?.name} />
 
           <div className="space-y-5">
             <FormSelect

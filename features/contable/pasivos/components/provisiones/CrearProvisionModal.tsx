@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MultiStepModal } from "@/components/shared/modals/MultiStepModal";
 import { FormInput, FormSelect } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
+import { FormatUtils } from "@/lib/utils/format-utils";
+import { NegocioIndicator } from "@/components/shared/indicators/SelectorIndicator";
 
 const TIPOS = [
   { value: "provision-utilidad", label: "Utilidades" },
@@ -24,7 +26,7 @@ export default function RegistrarProvisionModal({
   defaultTipo?: string;
 }) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -44,20 +46,25 @@ export default function RegistrarProvisionModal({
     tipo: defaultTipo,
   });
 
-  // Sincronizar con el tab activo al abrir
-  useState(() => {
+  // Sincronizar con el tab activo cada vez que cambie defaultTipo
+  useEffect(() => {
     setFormData((prev) => ({ ...prev, tipo: defaultTipo }));
-  });
+  }, [defaultTipo]);
 
   const { mutate, isPending } = useApiMutation("post", "" as any);
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id) return alert("Seleccione farmacia");
+    if (!selectedNegocio?.id) return alert("Seleccione farmacia");
     if (!formData.nombre || !formData.monto) return alert("Rellene campos");
+
+    if (!FormatUtils.validateAmount(formData.monto, true)) {
+      alert("El monto debe ser mayor o igual a 1");
+      return;
+    }
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
@@ -70,7 +77,7 @@ export default function RegistrarProvisionModal({
           monto: parseFloat(formData.monto),
           estado: "Pendiente",
           detalles_factura: {
-            rif: "N/A",
+            rif: formData.tipo,
             numero_factura: `PROV-${Date.now()}`,
             fecha_factura: new Date().toISOString(),
             fecha_vencimiento: new Date().toISOString(),
@@ -118,6 +125,7 @@ export default function RegistrarProvisionModal({
         isSubmitting={isPending}
       >
         <div className="space-y-6">
+          <NegocioIndicator name={selectedNegocio?.name} />
           <div className="flex flex-col gap-5">
             <FormSelect
               label="Tipo de Provisión: *"

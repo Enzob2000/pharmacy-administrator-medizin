@@ -4,7 +4,7 @@ import { useState } from "react";
 import { MultiStepModal } from "@/components/shared/modals/MultiStepModal";
 import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -15,7 +15,7 @@ interface Props {
 
 export default function RegistrarPrestacionModal({ isOpen, onClose }: Props) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -37,12 +37,12 @@ export default function RegistrarPrestacionModal({ isOpen, onClose }: Props) {
   const { mutate, isPending } = useApiMutation("post", "" as any);
 
   const handleSubmit = () => {
-    if (!selectedPharmacy?.id) return;
+    if (!selectedNegocio?.id) return;
     if (!formData.nombre || !formData.monto) return;
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
@@ -95,10 +95,10 @@ export default function RegistrarPrestacionModal({ isOpen, onClose }: Props) {
         <div className="space-y-6 animate-in fade-in duration-500">
           <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
             <p className="text-[10px] text-blue-500 font-black uppercase tracking-widest mb-1">
-              Farmacia Actual:
+              Negocio Actual:
             </p>
             <p className="text-sm font-bold text-gray-700">
-              {selectedPharmacy?.name || "⚠ Ninguna farmacia seleccionada"}
+              {selectedNegocio?.name || "⚠ Ninguna farmacia seleccionada"}
             </p>
           </div>
 

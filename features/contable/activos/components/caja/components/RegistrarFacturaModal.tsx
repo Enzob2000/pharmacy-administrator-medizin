@@ -6,7 +6,9 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
+import { FormatUtils } from "@/lib/utils/format-utils";
+import { NegocioIndicator } from "@/components/shared/indicators/SelectorIndicator";
 
 interface RegistrarFacturaModalProps {
   isOpen: boolean;
@@ -21,7 +23,7 @@ export function RegistrarFacturaModal({
 }: RegistrarFacturaModalProps) {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(1);
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState({
     show: false,
@@ -60,18 +62,41 @@ export function RegistrarFacturaModal({
   const { mutate, isPending } = useApiMutation("post", "");
 
   const handleFinish = () => {
-    if (!selectedPharmacy?.id) {
+    // Validaciones de montos y fechas antes de mutar
+    const missingFields = [];
+    if (!selectedNegocio?.id) missingFields.push("Farmacia");
+
+    // Validación de fecha de vencimiento
+    if (
+      isGeneral &&
+      !FormatUtils.validateDates(
+        formData.fecha_factura,
+        formData.fecha_vencimiento,
+      )
+    ) {
+      missingFields.push(
+        "Fecha de vencimiento (debe ser posterior a la factura)",
+      );
+    }
+
+    // Validación de montos positivos
+    const montoPrincipal = isGeneral ? formData.monto_total : formData.monto;
+    if (!FormatUtils.validateAmount(montoPrincipal, true)) {
+      missingFields.push("Monto (debe ser mayor o igual a 1)");
+    }
+
+    if (missingFields.length > 0) {
       setNotification({
         show: true,
         type: "error",
-        title: "Error",
-        message: "Debe seleccionar una farmacia primero.",
+        title: "Validación Fallida",
+        message: `Por favor corrige: ${missingFields.join(", ")}`,
       });
       return;
     }
 
     const date = new Date();
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio!.id.split(":")[1] || selectedNegocio!.id;
     const id_doc = `${cleanId}_${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
 
     const url = `/admin/reportes/${id_doc}/movimientos`;
@@ -83,21 +108,26 @@ export function RegistrarFacturaModal({
         tipoCaja === "GENERAL"
           ? formData.nombre_empresa.toUpperCase()
           : `Gasto Menor: ${formData.numero_factura}`,
-      monto:
-        tipoCaja === "GENERAL"
-          ? parseFloat(formData.monto_total)
-          : parseFloat(formData.monto),
+      monto: parseFloat(montoPrincipal),
       detalles_factura:
         tipoCaja === "GENERAL"
           ? {
-              rif: formData.rif.toUpperCase(),
+              rif: formData.rif.toUpperCase().startsWith("J-")
+                ? formData.rif.toUpperCase()
+                : `J-${formData.rif.toUpperCase()}`,
               numero_factura: formData.numero_factura,
               fecha_factura: toDateTime(formData.fecha_factura),
               fecha_vencimiento: toDateTime(formData.fecha_vencimiento),
-              monto_exento: parseFloat(formData.monto_exento),
-              base_imponible: parseFloat(formData.base_imponible),
-              iva: parseFloat(formData.iva),
-              descuento: parseFloat(formData.descuento),
+              monto_exento: Math.max(
+                0,
+                parseFloat(formData.monto_exento || "0"),
+              ),
+              base_imponible: Math.max(
+                0,
+                parseFloat(formData.base_imponible || "0"),
+              ),
+              iva: Math.max(0, parseFloat(formData.iva || "0")),
+              descuento: Math.max(0, parseFloat(formData.descuento || "0")),
             }
           : {
               rif: "N/A",
@@ -170,15 +200,8 @@ export function RegistrarFacturaModal({
         isSubmitting={isPending}
       >
         <div className="space-y-6 animate-in fade-in duration-500">
-          {/* Info Farmacia Actual */}
-          <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
-            <p className="text-[10px] text-blue-500 font-bold uppercase tracking-widest">
-              Farmacia:
-            </p>
-            <p className="text-sm font-semibold text-gray-700">
-              {selectedPharmacy?.name || "No seleccionada"}
-            </p>
-          </div>
+          {/* Info Negocio Actual */}
+          <NegocioIndicator name={selectedNegocio?.name} />
 
           {/* CAJA CHICA */}
           {!isGeneral && (
@@ -194,7 +217,12 @@ export function RegistrarFacturaModal({
                 type="number"
                 placeholder="0.00"
                 value={formData.monto}
-                onChange={(v) => setFormData({ ...formData, monto: v })}
+                onChange={(v) =>
+                  setFormData({
+                    ...formData,
+                    monto: Math.max(0, parseFloat(v)).toString(),
+                  })
+                }
               />
               <FormInput
                 label="Número de Factura: *"
@@ -221,7 +249,12 @@ export function RegistrarFacturaModal({
                 type="number"
                 placeholder="0.00"
                 value={formData.monto_total}
-                onChange={(v) => setFormData({ ...formData, monto_total: v })}
+                onChange={(v) =>
+                  setFormData({
+                    ...formData,
+                    monto_total: Math.max(0, parseFloat(v)).toString(),
+                  })
+                }
               />
               <FormInput
                 label="Empresa: *"

@@ -6,7 +6,9 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
+import { FormatUtils } from "@/lib/utils/format-utils";
+import { NegocioIndicator } from "@/components/shared/indicators/SelectorIndicator";
 
 export default function RegistrarCuentaModal({
   isOpen,
@@ -16,7 +18,7 @@ export default function RegistrarCuentaModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   // Estado inicial con el selector de tipo
   const [formData, setFormData] = useState({
@@ -36,7 +38,7 @@ export default function RegistrarCuentaModal({
 
   const handleContinue = () => {
     // 1. Validación de Farmacia y campos
-    if (!selectedPharmacy?.id) {
+    if (!selectedNegocio?.id) {
       setNotification({
         show: true,
         type: "error",
@@ -56,9 +58,20 @@ export default function RegistrarCuentaModal({
       return;
     }
 
+    if (!FormatUtils.validateAmount(formData.monto, true)) {
+      setNotification({
+        show: true,
+        type: "error",
+        title: "Monto inválido",
+        message:
+          "Para cuentas por cobrar, el monto debe ser mayor o igual a 1.",
+      });
+      return;
+    }
+
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     const label = formData.tipo === "cliente" ? "Clientes" : "Empleados";
@@ -124,14 +137,7 @@ export default function RegistrarCuentaModal({
       >
         <div className="space-y-6">
           {/* Visualizador de Farmacia Seleccionada */}
-          <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-            <p className="text-[10px] text-blue-600 font-black uppercase tracking-tighter">
-              Farmacia Seleccionada:
-            </p>
-            <p className="text-sm font-bold text-gray-700">
-              {selectedPharmacy?.name || "No seleccionada"}
-            </p>
-          </div>
+          <NegocioIndicator name={selectedNegocio?.name} />
 
           <div className="space-y-4">
             {/* SELECTOR DE TIPO DE CUENTA */}

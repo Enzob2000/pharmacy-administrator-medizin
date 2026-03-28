@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import DashboardLayout from "@/components/ui/layout";
 import { DataTable } from "@/components/shared/dataTable/dataTable";
 import RegistrarSimpleGastoModal from "@/features/contable/gastos/components/generic/RegistrarSimpleGastoModal";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 import { useApiQuery } from "@/hooks/useApi";
 import {
   ReporteFinanciero,
@@ -16,12 +16,12 @@ import { RiAddLine } from "react-icons/ri";
 
 export default function ServiciosPage() {
   const [isAdding, setIsAdding] = useState(false);
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   // 1. Configuración del periodo actual
   const date = new Date();
   const periodoActual = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-  const cleanId = selectedPharmacy?.id?.split(":")[1] || selectedPharmacy?.id;
+  const cleanId = selectedNegocio?.id?.split(":")[1] || selectedNegocio?.id;
   const id_doc = cleanId ? `${cleanId}_${periodoActual}` : "";
 
   // 2. New Unified Hook
@@ -79,10 +79,10 @@ export default function ServiciosPage() {
   return (
     <DashboardLayout>
       <div className="p-8 md:p-12 animate-in fade-in duration-500">
-        <PageHeader title="Servicios" pharmacyName={selectedPharmacy?.name}>
+        <PageHeader title="Servicios" negocioName={selectedNegocio?.name}>
           <button
             onClick={() => setIsAdding(true)}
-            disabled={!selectedPharmacy}
+            disabled={!selectedNegocio}
             className="group bg-[#0061FF] text-white hover:bg-blue-700 rounded-2xl px-10 py-4 font-bold text-sm flex items-center gap-3 shadow-lg hover:shadow-blue-200 transition-all active:scale-95 disabled:opacity-50"
           >
             <RiAddLine

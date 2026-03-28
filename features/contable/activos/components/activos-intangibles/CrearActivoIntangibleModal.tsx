@@ -6,7 +6,7 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 
 export default function CraerActivoIntangibleModal({
   isOpen,
@@ -18,7 +18,7 @@ export default function CraerActivoIntangibleModal({
   const queryClient = useQueryClient();
 
   // Obtenemos la farmacia seleccionada del store
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -51,7 +51,7 @@ export default function CraerActivoIntangibleModal({
       missingFields.push("Costo válido");
 
     // Verificamos que tengamos una farmacia seleccionada
-    if (!selectedPharmacy?.id) {
+    if (!selectedNegocio?.id) {
       setNotification({
         show: true,
         type: "error",
@@ -75,7 +75,7 @@ export default function CraerActivoIntangibleModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
@@ -141,10 +141,10 @@ export default function CraerActivoIntangibleModal({
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
           <div className="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 mb-4">
             <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">
-              Farmacia Actual
+              Negocio Actual
             </p>
             <p className="text-sm font-medium text-gray-700">
-              {selectedPharmacy?.name || "No seleccionada"}
+              {selectedNegocio?.name || "No seleccionado"}
             </p>
           </div>
 

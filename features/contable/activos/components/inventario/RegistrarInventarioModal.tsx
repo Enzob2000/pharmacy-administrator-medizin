@@ -6,7 +6,7 @@ import { FormInput } from "@/components/shared/modals/FormInput";
 import { NotificationDialog } from "@/components/shared/modals/NotificationDialog";
 import { useApiMutation } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePharmacyStore } from "@/store/usePharmaciesStore";
+import { useNegocioStore } from "@/store/useNegocioStore";
 
 interface Props {
   isOpen: boolean;
@@ -20,7 +20,7 @@ export default function RegistrarInventarioModal({
   activeTab,
 }: Props) {
   const queryClient = useQueryClient();
-  const selectedPharmacy = usePharmacyStore((s) => s.selectedPharmacy);
+  const selectedNegocio = useNegocioStore((s) => s.selectedNegocio);
 
   const [formData, setFormData] = useState({ categoria: "", cantidad: "" });
   const [notification, setNotification] = useState({
@@ -33,7 +33,7 @@ export default function RegistrarInventarioModal({
   const { mutate, isPending } = useApiMutation("post", "");
 
   const handleContinue = () => {
-    if (!selectedPharmacy?.id || !formData.categoria || !formData.cantidad) {
+    if (!selectedNegocio?.id || !formData.categoria || !formData.cantidad) {
       setNotification({
         show: true,
         type: "error",
@@ -45,7 +45,7 @@ export default function RegistrarInventarioModal({
 
     const date = new Date();
     const periodo = `${date.getFullYear()}_${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const cleanId = selectedPharmacy.id.split(":")[1] || selectedPharmacy.id;
+    const cleanId = selectedNegocio.id.split(":")[1] || selectedNegocio.id;
     const id_doc = `${cleanId}_${periodo}`;
 
     mutate(
@@ -97,9 +97,9 @@ export default function RegistrarInventarioModal({
         <div className="space-y-5">
           <div className="bg-blue-50 p-3 rounded-lg border border-blue-100">
             <p className="text-[10px] text-blue-500 font-bold uppercase">
-              Farmacia Actual:
+              Negocio Actual:
             </p>
-            <p className="text-sm font-semibold">{selectedPharmacy?.name}</p>
+            <p className="text-sm font-semibold">{selectedNegocio?.name}</p>
           </div>
 
           <FormInput
