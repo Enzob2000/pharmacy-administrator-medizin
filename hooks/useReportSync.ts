@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useNegocioStore } from "@/store/useNegocioStore";
 import { useViewStore } from "@/store/useViewStore";
 import { useApiQuery } from "@/hooks/useApi";
-import { getReportId } from "../utils/reportUtils";
+import { getReportId } from "@/features/contable/utils/reportUtils";
 import { useEffect, useMemo } from "react";
 
 /**
