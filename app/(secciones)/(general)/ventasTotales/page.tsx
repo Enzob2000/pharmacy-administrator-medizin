@@ -48,15 +48,47 @@ export default function VentasTotalesPage() {
     }
   }, [profile?.id_group, appliedFilters.id_group]);
 
+  const queryDateRange = useMemo(() => {
+    const start = appliedFilters?.date?.start;
+    const end = appliedFilters?.date?.end;
+
+    if (!start || !end) return null;
+
+    return {
+      start: `${start}T00:00:00Z`,
+      end: `${end}T23:59:59Z`,
+    };
+  }, [appliedFilters?.date?.start, appliedFilters?.date?.end]);
+
+  const salesQueryBody = useMemo(() => {
+    const body: Record<string, any> = {
+      id_group: profile?.id_group,
+    };
+
+    if (queryDateRange) {
+      body.date = queryDateRange;
+    }
+
+    if (appliedFilters?.type_sale) {
+      body.type_sale = appliedFilters.type_sale;
+    }
+
+    return body;
+  }, [profile?.id_group, queryDateRange, appliedFilters?.type_sale]);
+
   // 3. Query principal: POST /admin/Orders/SearchOrdersPharmacy
   const { data, isLoading, error } = useApiQuery<VentasTotales[]>(
-    ["ventasTotales", profile?.id_group],
+    [
+      "ventasTotales",
+      profile?.id_group,
+      queryDateRange?.start,
+      queryDateRange?.end,
+      appliedFilters?.type_sale,
+    ],
     "/admin/Orders/SearchOrdersPharmacy",
     {
       method: "POST",
-      body: {
-        id_group: profile?.id_group,
-      },
+      body: salesQueryBody,
       enabled: !!profile?.id_group,
     },
   );
@@ -111,7 +143,10 @@ export default function VentasTotalesPage() {
   }, []);
 
   const handleApplyFilters = () => {
-    setAppliedFilters(tempFilters);
+    setAppliedFilters({
+      ...tempFilters,
+      id_group: profile?.id_group,
+    });
   };
 
   const handleReset = () => {
