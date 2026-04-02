@@ -95,3 +95,4 @@ Utilizamos `QueryProvider` para gestionar el caché de las peticiones, con una c
 - `staleTime`: 1 minuto (por defecto).
 - Reintentos automáticos limitados.
 - Manejo de errores centralizado en mutaciones y queries.
+# pharmacy-administrator-medizin
